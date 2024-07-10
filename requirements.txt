@@ -6,3 +6,4 @@ torchvision
 medmnist
 langchain
 langchain-community
+wandb
