@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 from typing import Dict, Any, List, Tuple, Callable
-from llm import init_ollama, generate_llm_response
+
+import wandb
 from ConfigSpace import Configuration
 from langchain_core.prompts import ChatPromptTemplate
-import wandb
+
+from llm import init_ollama, generate_llm_response
+
 
 class HistoryItem:
     def __init__(self, configuration: Configuration, origin: str, parent: HistoryItem | None = None):
@@ -99,7 +102,7 @@ class ToTOptimizer:
         return candidates
 
     def generate_modifications_for_candidates(self, candidates: List[Configuration], candidates_to_generate: int) -> \
-    List[Configuration]:
+            List[Configuration]:
         """
         Uses the LLM to generate modifications for the given candidates.
 
