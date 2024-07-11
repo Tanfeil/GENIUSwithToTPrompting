@@ -57,3 +57,10 @@ The optimal configuration will then be evaluated on the test sets.
 the [SMAC3 documentation](https://automl.github.io/SMAC3).
   An example similar to our multi-fidelity example can be found [here](https://automl.github.io/SMAC3/v2.0.1/examples/2_multi_fidelity/1_mlp_epochs.html).
 * You are free to implement and use any other plotting scripts.
+
+## Our code
+
+#### Running and installing Ollama
+- go to https://ollama.com/ to download and install ollama
+- make sure ollama is running in the background 
+- you can see an example of how to use ollama in the function `main.py::example_use_llm`

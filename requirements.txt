@@ -4,3 +4,5 @@ smac>=2.1.0
 torchinfo
 torchvision
 medmnist
+langchain
+langchain-community
