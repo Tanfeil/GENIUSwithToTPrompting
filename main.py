@@ -1,6 +1,6 @@
 import argparse
 import sys
-from argparse import ArgumentParser, RawDescriptionHelpFormatter
+from argparse import ArgumentParser, MetavarTypeHelpFormatter
 
 from langchain_core.prompts import ChatPromptTemplate
 
@@ -36,7 +36,7 @@ def example_use_llm():
 if __name__ == "__main__":
     argparser = ArgumentParser(
         prog='main',
-        formatter_class=RawDescriptionHelpFormatter
+        formatter_class=MetavarTypeHelpFormatter
     )
     argparser.add_argument(
         "--temperature", type=float, default=None,
