@@ -1,5 +1,6 @@
 # this file contains the code to train a model given a configuration and return the performance of the model on the
 # given fidelity level
+from ConfigSpace import Configuration
 
 def train_model(config: Configuration, fidelity: int) -> float:
     """
