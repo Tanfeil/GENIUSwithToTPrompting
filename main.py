@@ -1,4 +1,4 @@
-from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate #requires python >=3.9
 
 from llm import init_ollama, generate_llm_response
 
