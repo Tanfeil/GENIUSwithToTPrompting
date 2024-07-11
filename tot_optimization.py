@@ -1,20 +1,10 @@
+from __future__ import annotations
+
 from typing import Dict, Any, List, Tuple, Callable
 from llm import init_ollama, generate_llm_response
 from ConfigSpace import Configuration
 from langchain_core.prompts import ChatPromptTemplate
 import wandb
-
-
-class History:
-    def __init__(self):
-        self.history = {}
-
-    def add_item(self, configuration: Configuration, origin: str, parent: HistoryItem | None = None):
-        self.history[configuration] = HistoryItem(configuration, origin, parent)
-
-    def __getitem__(self, item):
-        return self.history[item]
-
 
 class HistoryItem:
     def __init__(self, configuration: Configuration, origin: str, parent: HistoryItem | None = None):
@@ -29,6 +19,17 @@ class HistoryItem:
 
     def add_performance_prediction(self, performance_prediction: float):
         self.performance_predictions.append(performance_prediction)
+
+
+class History:
+    def __init__(self):
+        self.history = {}
+
+    def add_item(self, configuration: Configuration, origin: str, parent: HistoryItem | None = None):
+        self.history[configuration] = HistoryItem(configuration, origin, parent)
+
+    def __getitem__(self, item):
+        return self.history[item]
 
 
 class ToTOptimizer:
