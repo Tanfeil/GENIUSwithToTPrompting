@@ -1,9 +1,12 @@
+import argparse
+import sys
+from argparse import ArgumentParser, RawDescriptionHelpFormatter
+
 from langchain_core.prompts import ChatPromptTemplate
 
 from llm import init_ollama, generate_llm_response
-from tot_optimization import ToTOptimizer
-from argparse import ArgumentParser
 from retina_mnist_training import train_model
+from tot_optimization import ToTOptimizer
 
 
 def example_use_llm():
@@ -31,20 +34,62 @@ def example_use_llm():
 
 
 if __name__ == "__main__":
-    argparser = ArgumentParser()
-    argparser.add_argument("--temperature", type=float, default=None)
-    argparser.add_argument("--top_k", type=int, default=None)
-    argparser.add_argument("--top_p", type=float, default=None)
-    argparser.add_argument("--num_ctx", type=int, default=None)
-    argparser.add_argument("--num_predict", type=int, default=None)
-    argparser.add_argument("--generation_prompt", type=str, required=True)
-    argparser.add_argument("--initial_evaluation_prompt", type=str, required=True)
-    argparser.add_argument("--modification_prompt", type=str, required=True)
-    argparser.add_argument("--continous_evaluation_prompt", type=str, required=True)
-    argparser.add_argument("--fidelity_type", type=str, default="epochs")
-    argparser.add_argument("--fidelity_levels", type=str, default=None)
-    argparser.add_argument("--population_sizes", type=str, default=None)
-    argparser.add_argument("--candidates_to_generate", type=str, default=None)
+    argparser = ArgumentParser(
+        prog='main',
+        formatter_class=RawDescriptionHelpFormatter
+    )
+    argparser.add_argument(
+        "--temperature", type=float, default=None,
+        help="Temperature value to control randomness in text generation. Lower values make the output more deterministic, while higher values increase diversity."
+    )
+    argparser.add_argument(
+        "--top_k", type=int, default=None,
+        help="Limits the number of words considered to the top-k most probable ones. Higher values allow more diversity, while lower values make predictions more conservative."
+    )
+    argparser.add_argument(
+        "--top_p", type=float, default=None,
+        help="Nucleus sampling: limits the selection to the top-p cumulative probabilities. Values between 0 and 1, with smaller values being more conservative and larger values allowing more diversity."
+    )
+    argparser.add_argument(
+        "--num_ctx", type=int, default=None,
+        help="Number of tokens in the context window that the model can process at once."
+    )
+    argparser.add_argument(
+        "--num_predict", type=int, default=None,
+        help="Number of tokens the model should generate."
+    )
+    argparser.add_argument(
+        "--generation_prompt", type=str, required=True,
+        help="Input prompt that defines the starting text for generation."
+    )
+    argparser.add_argument(
+        "--initial_evaluation_prompt", type=str, required=True,
+        help="Prompt for the initial evaluation of the generated texts."
+    )
+    argparser.add_argument(
+        "--modification_prompt", type=str, required=True,
+        help="Prompt that encourages modifications to the initially generated texts."
+    )
+    argparser.add_argument(
+        "--continous_evaluation_prompt", type=str, required=True,
+        help="Prompt for continuous evaluation of the modified texts."
+    )
+    argparser.add_argument(
+        "--fidelity_type", type=str, default="epochs",
+        help="Type of fidelity evaluation, e.g., 'epochs' for the number of training runs."
+    )
+    argparser.add_argument(
+        "--fidelity_levels", type=str, default=None,
+        help="Specifies different fidelity levels, e.g., as comma-separated values."
+    )
+    argparser.add_argument(
+        "--population_sizes", type=str, default=None,
+        help="Specifies different population sizes for evaluation, e.g., as comma-separated values."
+    )
+    argparser.add_argument(
+        "--candidates_to_generate", type=str, default=None,
+        help="Number of candidate texts to generate, e.g., as comma-separated values."
+    )
     args = argparser.parse_args()
 
     llm_params = {}

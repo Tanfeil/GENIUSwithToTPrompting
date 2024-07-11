@@ -2,6 +2,7 @@
 # given fidelity level
 from ConfigSpace import Configuration
 
+
 def train_model(config: Configuration, fidelity: int) -> float:
     """
     Trains a model using the given configuration and returns the performance of the model on the given fidelity level.
