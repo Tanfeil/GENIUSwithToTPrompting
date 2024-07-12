@@ -1,7 +1,10 @@
 # this file contains the code to train a model given a configuration and return the performance of the model on the
 # given fidelity level
-from ConfigSpace import Configuration
+from pathlib import Path
 
+from ConfigSpace import Configuration
+from training_multi_fidelities import train_with_fidelities, Fidelities
+from dataset.datasets import load_dataset
 
 def train_model(config: Configuration, fidelity: int) -> float:
     """
@@ -14,9 +17,12 @@ def train_model(config: Configuration, fidelity: int) -> float:
     Returns:
         Performance of the model on the given fidelity level.
     """
-    raise NotImplementedError
     # train the model using the given configuration
     model = ...
-    performance = ...
+    dimensions, num_classes, train_dataset, val_dataset, test_dataset = load_dataset(Path('./data'), 'RetinaMNIST')
+
+    fidelities = Fidelities(1.0, 1.0, 1.0)
+    performance = train_with_fidelities(model, train_dataset, val_dataset, fidelities)
 
     return performance
+
