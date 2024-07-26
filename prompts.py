@@ -150,7 +150,7 @@ You should output the configuration as a JSON code block that looks like this:
 Please don't include any comments in the JSON code block.
 """
 
-modification_prompt_template1 = ChatPromptTemplate.from_messages([
+modification_prompt_template_restricted = ChatPromptTemplate.from_messages([
     ("system", system_message),
     ("user", user_message)
 ])
@@ -189,7 +189,7 @@ You should output the configuration as a JSON code block that looks like this:
 Please don't include any comments in the JSON code block.
 """
 
-modification_prompt_template2 = ChatPromptTemplate.from_messages([
+modification_prompt_template_unrestricted = ChatPromptTemplate.from_messages([
     ("system", system_message),
     ("user", user_message)
 ])
