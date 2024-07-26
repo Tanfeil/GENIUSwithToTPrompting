@@ -10,9 +10,9 @@ from model.cnn import Model
 
 @dataclass
 class Fidelities:
-    epochs: float  # Value between 0 and 1 indicating the fidelity level for epochs
+    epochs: int  # Maximum number of epochs
     dataset_size: float  # Value between 0 and 1 indicating the fidelity level for dataset size
-    batch_size: float  # Value between 0 and 1 indicating the fidelity level for batch size
+    batch_size: int  # Maximum batch size
 
 
 def train_with_fidelities(
@@ -33,14 +33,10 @@ def train_with_fidelities(
     Returns:
     - accuracy: The validation accuracy after training.
     """
-    # Set maximum values for epochs and batch size
-    max_epochs = 10
-    max_batch_size = 128
-
     # Calculate training parameters based on fidelity levels
-    epochs = int(max_epochs * fidelities.epochs)
+    epochs = fidelities.epochs
     dataset_fraction = fidelities.dataset_size
-    batch_size = int(max_batch_size * fidelities.batch_size)
+    batch_size = fidelities.batch_size
 
     # Create DataLoader for training and validation datasets
     subset_size = int(len(train_dataset) * dataset_fraction)
