@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from typing import Dict, Any, List, Tuple, Callable
 
+from langchain_core.output_parsers import JsonOutputParser
+
 import wandb
 from langchain_core.output_parsers import JsonOutputParser
 from langchain_core.prompts import ChatPromptTemplate
@@ -168,7 +170,7 @@ class ToTOptimizer:
         return candidates
 
     def generate_modifications_for_candidates(self, candidates: List[Configuration], candidates_to_generate: int) -> \
-            List[Configuration]:
+    List[Configuration]:
         """
         Uses the LLM to generate modifications for the given candidates.
 
@@ -179,17 +181,34 @@ class ToTOptimizer:
         Returns:
             List of modified configurations.
         """
-        raise NotImplementedError
-        # generate modifications for the candidates
-        modifications = ...
+        # Flatten the list of candidate configurations into a dictionary format for the LLM
+        candidate_dicts = [candidate.to_dict() for candidate in candidates]
 
-        modified_candidates = ...  # list of tuples containing the modified candidates and their parent
+        # Prepare the prompt for generating modifications
+        prompt = self.modification_prompt_template.format(
+            candidates=candidate_dicts,
+            num_modifications=candidates_to_generate
+        )
 
-        # add the modifications to the history
-        for candidate, parent in modified_candidates:
-            self.history.add_item(candidate, "modification", parent)
+        # Use the LLM to generate modifications
+        parser = JsonOutputParser()
+        modifications_dicts = generate_chained_llm_response(
+            [{"prompt": prompt}],
+            self.modification_prompt_template,
+            self.llm,
+            parser
+        )
 
-        return modifications
+        # Create Configuration objects from the generated modifications
+        modified_candidates = [self.create_candidate_from_dict(modification) for modification in modifications_dicts]
+
+        # Add the modified candidates to the history with their parent configurations
+        parent_candidates = [candidate for candidate in candidates for _ in
+                             range(candidates_to_generate // len(candidates))]
+        for modified_candidate, parent in zip(modified_candidates, parent_candidates):
+            self.history.add_item(modified_candidate, "modification", parent)
+
+        return modified_candidates
 
     def predict_performance_for_candidates(self, candidates: List[Configuration]) -> List[float]:
         """
