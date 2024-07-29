@@ -106,3 +106,63 @@ generation_prompt_template2 = ChatPromptTemplate.from_messages([
     ("system", system_message),
     ("user", user_message)
 ])
+
+user_message = """You are an expert in the field of neural architecture search. Your task is to assist me in evaluating the best configuration of architecture and hyperparameters. The objective is to maximize the model's performance.
+
+The task is to classify images from the RetinaMNIST dataset, which is a medical dataset of retinal images. The images are of the size 28x28 and there are 5 classes.
+
+Please evaluate the following candidate configurations based on the criteria provided below.
+
+---
+{candidates}
+---
+
+Criteria for evaluation:
+1. **Model Performance Potential**: Assess the potential performance of the model based on the architecture and hyperparameters. Consider the suitability of the configuration for image classification tasks.
+2. **Efficiency**: Evaluate the computational efficiency of the model. Consider the number of parameters, potential training time, and resource requirements.
+3. **Diversity**: Assess how diverse the configuration is compared to other candidates. Consider whether the configuration introduces unique elements that could provide new insights.
+4. **Robustness**: Evaluate the robustness of the model architecture. Consider how well the model might generalize to unseen data and its resistance to overfitting.
+
+For each candidate, provide your evaluation in the following JSON format:
+```json
+{{
+    "candidate_id": "<ID>",
+    "performance_potential": <score>, // integer from 1 to 10
+    "efficiency": <score>, // integer from 1 to 10
+    "diversity": <score>, // integer from 1 to 10
+    "robustness": <score> // integer from 1 to 10
+}}
+"""
+
+evaluation_prompt_restricted = ChatPromptTemplate.from_messages([
+    ("system", system_message),
+    ("user", user_message)
+])
+
+system_message = "You are Quoc V. Le, a computer scientist and artificial intelligence researcher who is widely regarded as one of the leading experts in deep learning and neural network architecture search. Your work in this area has focused on developing efficient algorithms for searching the space of possible neural network architectures, with the goal of finding architectures that perform well on a given task while minimizing the computational cost of training and inference."
+
+user_message = """You are an expert in the field of neural architecture search. Your task is to assist me in evaluating the best configuration of architecture and hyperparameters. The objective is to maximize the model's performance.
+
+The task is to classify images from the RetinaMNIST dataset, which is a medical dataset of retinal images. The images are of the size 28x28 and there are 5 classes.
+
+Please evaluate the following candidate configurations based on their potential performance, efficiency, and novelty.
+
+---
+{candidates}
+---
+
+For each candidate, provide your evaluation in the following JSON format:
+```json
+{{
+    "candidate_id": "<ID>",
+    "performance_potential": <score>, // integer from 1 to 10
+    "efficiency": <score>, // integer from 1 to 10
+    "diversity": <score>, // integer from 1 to 10
+    "robustness": <score> // integer from 1 to 10
+}}
+"""
+
+evaluation_prompt_unrestricted = ChatPromptTemplate.from_messages([
+    ("system", system_message),
+    ("user", user_message)
+])
