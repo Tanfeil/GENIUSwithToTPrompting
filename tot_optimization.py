@@ -88,22 +88,25 @@ class Evaluation:
     def __eq__(self, other: 'Evaluation') -> bool:
         return self.to_dict() == other.to_dict()
 
+    def performance(self) -> float:
+        # Define weights for each attribute
+        weights = {
+            "performance_potential": 0.4,
+            "efficiency": 0.2,
+            "diversity": 0.2,
+            "robustness": 0.2
+        }
+        # Calculate the weighted sum
+        weighted_sum = (
+            self.performance_potential * weights["performance_potential"] +
+            self.efficiency * weights["efficiency"] +
+            self.diversity * weights["diversity"] +
+            self.robustness * weights["robustness"]
+        )
+        return weighted_sum
+
     def __lt__(self, other: 'Evaluation') -> bool:
-        # Defining the comparison logic based on a weighted sum of attributes
-        raise NotImplementedError
-        self_score = (
-                self.performance_potential * 0.4 +
-                self.efficiency * 0.2 +
-                self.diversity * 0.2 +
-                self.robustness * 0.2
-        )
-        other_score = (
-                other.performance_potential * 0.4 +
-                other.efficiency * 0.2 +
-                other.diversity * 0.2 +
-                other.robustness * 0.2
-        )
-        return self_score < other_score
+        return self.performance() < other.performance()
 
     def __le__(self, other: 'Evaluation') -> bool:
         return self == other or self < other
@@ -113,6 +116,7 @@ class Evaluation:
 
     def __ge__(self, other: 'Evaluation') -> bool:
         return not self < other
+
 
 class HistoryItem:
     def __init__(self, configuration: Configuration, origin: str, parent: HistoryItem | None = None):
@@ -244,21 +248,36 @@ class ToTOptimizer:
 
     def predict_performance_for_candidates(self, candidates: List[Configuration]) -> List[float]:
         """
-        Evaluates the candidates by calling the LLM to predict the performance of the given candidates.
+               Evaluates the candidates by calling the LLM to predict the performance of the given candidates.
 
-        Args:
-            candidates: List of configurations to evaluate.
+               Args:
+                   candidates: List of configurations to evaluate.
 
-        Returns:
-            List of predicted performance metrics for the given candidates.
-        """
-        raise NotImplementedError
-        # evaluate the candidates using the LLM
-        predicted_performances = ...
+               Returns:
+                   List of predicted performance metrics for the given candidates.
+               """
+        # Convert candidates to dictionaries for LLM input
+        candidate_dicts = [candidate.to_dict() for candidate in candidates]
 
-        # add the performance predictions to the history
+        # Evaluate candidates using the LLM
+        parser = JsonOutputParser()
+        evaluations = generate_chained_llm_response(
+            candidate_dicts,
+            self.continous_evaluation_prompt_template,
+            self.llm,
+            parser
+        )
+
+        evaluations = [Evaluation(e) for e in evaluations]
+        predicted_performances = [e.performance() for e in evaluations]
+
+        # Add performance predictions to the history
         for candidate, performance_prediction in zip(candidates, predicted_performances):
-            self.history[candidate].add_performance_prediction(performance_prediction)
+            if candidate not in self.history:
+                self.history[candidate] = []
+            self.history[candidate].append(performance_prediction)
+
+        return predicted_performances
 
     def evaluate_candidates(self, candidates: List[Configuration], fidelity: int) -> List[float]:
         """
