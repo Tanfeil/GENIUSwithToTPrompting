@@ -112,9 +112,9 @@ if __name__ == "__main__":
     else:
         generation_prompt_template = generation_prompt_template2
     if args.initial_evaluation_prompt == "restricted":
-        initial_evaluation_prompt = evaluation_prompt_restricted
+        initial_evaluation_prompt_template = evaluation_prompt_restricted
     else:
-        initial_evaluation_prompt = evaluation_prompt_unrestricted
+        initial_evaluation_prompt_template = evaluation_prompt_unrestricted
     modification_prompt_template = ...
     continous_evaluation_prompt_template = ...
 
