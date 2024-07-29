@@ -62,6 +62,57 @@ class Configuration:
     def create_pytorch_model(self):
         raise NotImplementedError
 
+class Evaluation:
+    def __init__(self, eval_dict: dict):
+        self.candidate_id = eval_dict["candidate_id"]
+        self.performance_potential = eval_dict["performance_potential"]
+        self.efficiency = eval_dict["efficiency"]
+        self.diversity = eval_dict["diversity"]
+        self.robustness = eval_dict["robustness"]
+
+    def to_dict(self) -> dict:
+        return {
+            "candidate_id": self.candidate_id,
+            "performance_potential": self.performance_potential,
+            "efficiency": self.efficiency,
+            "diversity": self.diversity,
+            "robustness": self.robustness
+        }
+
+    def __str__(self) -> str:
+        return json.dumps(self.to_dict(), indent=4)
+
+    def __repr__(self) -> str:
+        return str(self)
+
+    def __eq__(self, other: 'Evaluation') -> bool:
+        return self.to_dict() == other.to_dict()
+
+    def __lt__(self, other: 'Evaluation') -> bool:
+        # Defining the comparison logic based on a weighted sum of attributes
+        raise NotImplementedError
+        self_score = (
+                self.performance_potential * 0.4 +
+                self.efficiency * 0.2 +
+                self.diversity * 0.2 +
+                self.robustness * 0.2
+        )
+        other_score = (
+                other.performance_potential * 0.4 +
+                other.efficiency * 0.2 +
+                other.diversity * 0.2 +
+                other.robustness * 0.2
+        )
+        return self_score < other_score
+
+    def __le__(self, other: 'Evaluation') -> bool:
+        return self == other or self < other
+
+    def __gt__(self, other: 'Evaluation') -> bool:
+        return not self <= other
+
+    def __ge__(self, other: 'Evaluation') -> bool:
+        return not self < other
 
 class HistoryItem:
     def __init__(self, configuration: Configuration, origin: str, parent: HistoryItem | None = None):
