@@ -7,7 +7,8 @@ from langchain_core.prompts import ChatPromptTemplate #requires python >=3.9
 from llm import init_ollama, generate_llm_response
 from retina_mnist_training import train_model
 from tot_optimization import ToTOptimizer
-from prompts import generation_prompt_template1, generation_prompt_template2
+from prompts import generation_prompt_template1, generation_prompt_template2, evaluation_prompt_restricted, \
+    evaluation_prompt_unrestricted
 
 
 def example_use_llm():
@@ -110,7 +111,10 @@ if __name__ == "__main__":
         generation_prompt_template = generation_prompt_template1
     else:
         generation_prompt_template = generation_prompt_template2
-    initial_evaluation_prompt_template = ...
+    if args.initial_evaluation_prompt == "restricted":
+        initial_evaluation_prompt = evaluation_prompt_restricted
+    else:
+        initial_evaluation_prompt = evaluation_prompt_unrestricted
     modification_prompt_template = ...
     continous_evaluation_prompt_template = ...
 

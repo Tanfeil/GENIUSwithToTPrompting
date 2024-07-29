@@ -263,7 +263,7 @@ class ToTOptimizer:
         parser = JsonOutputParser()
         evaluations = generate_chained_llm_response(
             candidate_dicts,
-            self.continous_evaluation_prompt_template,
+            self.initial_evaluation_prompt_template,
             self.llm,
             parser
         )
