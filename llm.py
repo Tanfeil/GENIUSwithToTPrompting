@@ -8,6 +8,7 @@ from langchain_community.chat_models.ollama import ChatOllama
 from langchain_core.output_parsers.json import JsonOutputParser
 from langchain_core.output_parsers.list import NumberedListOutputParser
 from langchain_core.prompts import ChatPromptTemplate
+from tot_optimization import OperatorParser, function_calls_to_str
 
 
 def init_ollama(
@@ -36,7 +37,7 @@ def generate_llm_response(prompt_inputs: List[Dict[str, str]], prompt_template: 
 
 
 def generate_chained_llm_response(prompt_inputs: List[Dict[str, str]], prompt_template: ChatPromptTemplate,
-                                  chat_model: ChatOllama, parser: JsonOutputParser | NumberedListOutputParser) -> List[
+                                  chat_model: ChatOllama, parser: JsonOutputParser | OperatorParser) -> List[
     dict]:
     """
     Generates the responses where the previous responses are inputted to the next prompt as "history" field.
@@ -56,12 +57,13 @@ def generate_chained_llm_response(prompt_inputs: List[Dict[str, str]], prompt_te
         # either parse the response directly or try to remove comments from the json block
         if isinstance(parser, JsonOutputParser):
             response = remove_comments_in_json(response.content)
-            response = parser.parse(response)
+            response = parser.invoke(response)
+            history += json.dumps(response) + "\n\n"
         else:
-            response = parser.parse(response)
+            response = parser.invoke(response)
+            history += function_calls_to_str(response) + "\n\n"
 
         responses.append(response)
-        history += json.dumps(response) + "\n\n"
 
     return responses
 

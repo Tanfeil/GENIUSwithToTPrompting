@@ -248,24 +248,24 @@ There are already some modifications scheduled to be evaluated. Here is a list:
 When you create a new modification, make sure to not replicate one of the modifications that is already scheduled.
 
 You can make up to five changes by outputting a list of five change modifications in a list. The possible valid change operators are the following: 
-1. Change number of filters in convolutional layers -> change_number_of_filters(new_filter_sizes)
-2. Change kernel size of convolutional layers -> change_kernel_sizes(new_kernel_sizes)
-3. Add a convolutional layer -> add_conv_layer(number_of_filters, kernel_size) 
-4. Remove convolutional layer -> remove_conv_layer(index_of_layer_to_remove)
+1. Change number of filters in convolutional layers -> change_number_of_filters(new_filter_sizes: List[int])
+2. Change kernel size of convolutional layers -> change_kernel_sizes(new_kernel_sizes: List[int])
+3. Add a convolutional layer -> add_conv_layer(number_of_filters: int, kernel_size: int) 
+4. Remove convolutional layer -> remove_conv_layer(index_of_layer_to_remove: int)
 5. Deactivate/remove batch normalization -> remove_batch_normalization()
 6. Activate/add batch normalization -> add_batch_normalization()
-7. Swith pooling type (switches between max and average) -> switch_pooling_type()
-8. Change number of units in fully connected layers -> change_hidden_units(changed_numbers_of_units) 
-9. Add fully connected layer -> add_fully_connected_layer(number_of_units)
-10. Remove fully connected layer -> remove_fully_connected_layer(index_of_layer)
-11. Change the learning rate -> change_learning_rate(new_learning_rate) 
-12. Change the batch size -> change_batch_size(new_batch_size) 
-13. Change the optimizer -> change_optimizer(new_optimizer, dict_of_hyperparameters_of_optimizer)
+7. Switch pooling type (switches between max and average) -> switch_pooling_type()
+8. Change number of units in fully connected layers -> change_hidden_units(list_of_unit_numbers: List[int]) 
+9. Add fully connected layer -> add_fully_connected_layer(number_of_units: int)
+10. Remove fully connected layer -> remove_fully_connected_layer(index_of_layer: int)
+11. Change the learning rate -> change_learning_rate(new_learning_rate: float) 
+12. Change the batch size -> change_batch_size(new_batch_size: int) 
+13. Change the optimizer -> change_optimizer(new_optimizer: str, dict_of_hyperparameters_of_optimizer: Dict[str, Any])
 
 Now, think about the changes you want to apply. Give a reason for each change first and then what you want to change. Make sure to only choose up to 5 changes. 
 
 Finally, output the list of change operators as a numbered markdown list of operators like this: 
-1. add_conv_layer(32, 3)
+1. Reason: ... - add_conv_layer(32, 3)
 2. ...
 """
 
