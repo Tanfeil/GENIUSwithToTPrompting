@@ -172,7 +172,9 @@ modification_prompt_template_restricted = ChatPromptTemplate.from_messages([
     ("user", user_message)
 ])
 
-system_message = """Your task is to modify the existing architecture and hyperparameters configuration to optimize model performance. 
+system_message = "You are an expert in neural architecture search."
+
+user_message = """Your task is to modify the existing architecture and hyperparameters configuration to optimize model performance. 
 
 ### Model Task Description
 The task of the model is to classify images from the RetinaMNIST dataset which is a medical dataset of retinal images. The images are of the size 28x28 and there are 5 classes. 
