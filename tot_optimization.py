@@ -7,7 +7,7 @@ import wandb
 from langchain_core.output_parsers import JsonOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 
-from llm import init_ollama, generate_chained_llm_response
+from llm import init_ollama, generate_chained_llm_response, generate_llm_response
 
 
 class Configuration:
@@ -63,19 +63,24 @@ class Configuration:
         raise NotImplementedError
 
 class Evaluation:
-    def __init__(self, eval_dict: dict):
-        self.candidate_id = eval_dict["candidate_id"]
-        self.performance_potential = eval_dict["performance_potential"]
-        self.efficiency = eval_dict["efficiency"]
-        self.diversity = eval_dict["diversity"]
-        self.robustness = eval_dict["robustness"]
+    def __init__(self, eval_dict: dict, weights=None):
+        self.performance_potential = eval_dict.get("performance_potential", 0.0)
+        self.efficiency = eval_dict.get("efficiency", 0.0)
+        self.robustness = eval_dict.get("robustness", 0.0)
+
+        if weights is not None:
+            self.weights = weights
+        else:
+            self.weights = {
+                "performance_potential": 0.6,
+                "efficiency": 0.2,
+                "robustness": 0.2
+            }
 
     def to_dict(self) -> dict:
         return {
-            "candidate_id": self.candidate_id,
             "performance_potential": self.performance_potential,
             "efficiency": self.efficiency,
-            "diversity": self.diversity,
             "robustness": self.robustness
         }
 
@@ -89,19 +94,11 @@ class Evaluation:
         return self.to_dict() == other.to_dict()
 
     def performance(self) -> float:
-        # Define weights for each attribute
-        weights = {
-            "performance_potential": 0.4,
-            "efficiency": 0.2,
-            "diversity": 0.2,
-            "robustness": 0.2
-        }
         # Calculate the weighted sum
         weighted_sum = (
-            self.performance_potential * weights["performance_potential"] +
-            self.efficiency * weights["efficiency"] +
-            self.diversity * weights["diversity"] +
-            self.robustness * weights["robustness"]
+            self.performance_potential * self.weights.get("performance_potential", 0.0) +
+            self.efficiency * self.weights.get("efficiency", 0.0) +
+            self.robustness * self.weights.get("robustness", 0.0)
         )
         return weighted_sum
 
@@ -152,6 +149,7 @@ class ToTOptimizer:
             initial_evaluation_prompt_template: ChatPromptTemplate,
             modification_prompt_template: ChatPromptTemplate,
             continous_evaluation_prompt_template: ChatPromptTemplate,
+            initial_evaluation_prompt_type: str,
             problem: Callable[[Configuration, int], float],
             fidelity_type: str = "epochs",
             fidelity_levels: Tuple[int] | List[int] = (2, 5, 10, 20),
@@ -165,6 +163,7 @@ class ToTOptimizer:
             initial_evaluation_prompt_template: ChatPromptTemplate that is used to evaluate the initial candidates.
             modification_prompt_template: ChatPromptTemplate that is used to generate modifications for the candidates.
             continous_evaluation_prompt_template: ChatPromptTemplate that is used to evaluate the candidates at different fidelity levels
+            initial_evaluation_prompt_type: Type of evaluation prompt to use for the optimization (either "restricted" or "unrestricted").
             problem: Function that takes a configuration and a fidelity level and returns the performance of the configuration on the problem.
             fidelity_type: The type of fidelity to use for the optimization.
             fidelity_levels: List of integers representing the budget at each fidelity level.
@@ -179,6 +178,7 @@ class ToTOptimizer:
         self.remaining_population_sizes = population_sizes[1:]
         self.initial_candidates_to_generate = candidates_to_generate[0]
         self.remaining_candidates_to_generate = candidates_to_generate[1:]
+        self.initial_evaluation_prompt_type = evaluation_prompt_type
         self.generation_prompt_template = generation_prompt_template
         self.initial_evaluation_prompt_template = initial_evaluation_prompt_template
         self.modification_prompt_template = modification_prompt_template
@@ -256,19 +256,19 @@ class ToTOptimizer:
                Returns:
                    List of predicted performance metrics for the given candidates.
                """
-        # Convert candidates to dictionaries for LLM input
-        candidate_dicts = [candidate.to_dict() for candidate in candidates]
-
         # Evaluate candidates using the LLM
         parser = JsonOutputParser()
-        evaluations = generate_chained_llm_response(
-            candidate_dicts,
+        evaluations = generate_llm_response(
+            [{"candidate": str(candidate)} for candidate in candidates],
             self.initial_evaluation_prompt_template,
             self.llm,
-            parser
+            parser=parser
         )
 
-        evaluations = [Evaluation(e) for e in evaluations]
+        if self.initial_evaluation_prompt_type == "unrestricted":
+            evaluations = [Evaluation(e, weights={"performance_potential": 1.0}) for e in evaluations]
+        else:
+            evaluations = [Evaluation(e) for e in evaluations]
         predicted_performances = [e.performance() for e in evaluations]
 
         # Add performance predictions to the history
