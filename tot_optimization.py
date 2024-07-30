@@ -22,6 +22,7 @@ class Configuration:
         self.learning_rate = config_dict["learning_rate"]
         self.batch_size = config_dict["batch_size"]
         self.optimizer = config_dict["optimizer"]
+        self.dropout_rate = config_dict["dropout_rate"]
         if self.optimizer in ["adam", "adamw"]:
             self.beta1 = config_dict["beta1"]
             self.beta2 = config_dict["beta2"]
@@ -43,6 +44,7 @@ class Configuration:
             "learning_rate": self.learning_rate,
             "batch_size": self.batch_size,
             "optimizer": self.optimizer,
+            "droput_rate": self.dropout_rate
             "beta1": self.beta1,
             "beta2": self.beta2,
             "adamgrad": self.adamgrad,
@@ -89,7 +91,7 @@ class Configuration:
         input_dim = input_channels * current_height * current_width
         for units in self.fc_layer_units:
             layers.append(nn.Linear(input_dim, units))
-            layers.append(nn.Dropout(self. dropout_rate)) 
+            layers.append(nn.Dropout(self.dropout_rate)) 
             layers.append(nn.ReLU())
             input_dim = units
 
