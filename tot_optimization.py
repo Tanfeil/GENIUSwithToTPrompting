@@ -59,8 +59,44 @@ class Configuration:
     def __eq__(self, other: Configuration) -> bool:
         return self.to_dict() == other.to_dict()
 
-    def create_pytorch_model(self):
-        raise NotImplementedError
+    def create_pytorch_model(self, input_size=(28, 28)):
+        layers = []
+        input_channels = 3  # Assuming RGB images as input
+
+        current_height, current_width = input_size
+
+        # Add convolutional layers
+        for out_channels, kernel_size, use_batch_norm in zip(self.conv_layer_channels, self.conv_layer_kernel_sizes, self.conv_layer_batch_norm):
+            layers.append(nn.Conv2d(input_channels, out_channels, kernel_size))
+            if use_batch_norm:
+                layers.append(nn.BatchNorm2d(out_channels))
+            layers.append(nn.ReLU())
+            if self.pooling_type == "max":
+                layers.append(nn.MaxPool2d(self.pooling_size))
+                current_height = (current_height - self.pooling_size) // self.pooling_size + 1
+                current_width = (current_width - self.pooling_size) // self.pooling_size + 1
+            elif self.pooling_type == "avg":
+                layers.append(nn.AvgPool2d(self.pooling_size))
+                current_height = (current_height - self.pooling_size) // self.pooling_size + 1
+                current_width = (current_width - self.pooling_size) // self.pooling_size + 1
+            input_channels = out_channels
+
+        # Flatten layer
+        layers.append(nn.Flatten())
+
+        # Add fully connected layers
+        input_dim = input_channels * current_height * current_width
+        for units in self.fc_layer_units:
+            layers.append(nn.Linear(input_dim, units))
+            layers.append(nn.ReLU())
+            input_dim = units
+
+        # Add final output layer (assuming classification task with 10 classes)
+        layers.append(nn.Linear(input_dim, 10))
+
+        # Create the model
+        model = nn.Sequential(*layers)
+        return model
 
 
 class HistoryItem:
