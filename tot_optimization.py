@@ -1,12 +1,66 @@
 from __future__ import annotations
 
+import json
 from typing import Dict, Any, List, Tuple, Callable
 
 import wandb
-from ConfigSpace import Configuration
+from langchain_core.output_parsers import JsonOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 
-from llm import init_ollama, generate_llm_response
+from llm import init_ollama, generate_chained_llm_response
+
+
+class Configuration:
+    def __init__(self, config_dict: dict):
+        self.conv_layer_channels = config_dict["conv_layer_channels"]
+        self.conv_layer_kernel_sizes = config_dict["conv_layer_kernel_sizes"]
+        self.conv_layer_batch_norm = config_dict["conv_layer_batch_norm"]
+        self.pooling_type = config_dict["pooling_type"]
+        self.pooling_size = config_dict["pooling_size"]
+        self.fc_layer_units = config_dict["fc_layer_units"]
+        self.learning_rate = config_dict["learning_rate"]
+        self.batch_size = config_dict["batch_size"]
+        self.optimizer = config_dict["optimizer"]
+        if self.optimizer in ["adam", "adamw"]:
+            self.beta1 = config_dict["beta1"]
+            self.beta2 = config_dict["beta2"]
+            self.adamgrad = config_dict["adamgrad"]
+        elif self.optimizer == "sgd":
+            self.momentum = config_dict["momentum"]
+            self.nesterov = config_dict["nesterov"]
+
+        self.weight_decay = config_dict["weight_decay"]
+
+    def to_dict(self) -> dict:
+        return {
+            "conv_layer_channels": self.conv_layer_channels,
+            "conv_layer_kernel_sizes": self.conv_layer_kernel_sizes,
+            "conv_layer_batch_norm": self.conv_layer_batch_norm,
+            "pooling_type": self.pooling_type,
+            "pooling_size": self.pooling_size,
+            "fc_layer_units": self.fc_layer_units,
+            "learning_rate": self.learning_rate,
+            "batch_size": self.batch_size,
+            "optimizer": self.optimizer,
+            "beta1": self.beta1,
+            "beta2": self.beta2,
+            "adamgrad": self.adamgrad,
+            "momentum": self.momentum,
+            "nesterov": self.nesterov,
+            "weight_decay": self.weight_decay
+        }
+
+    def __str__(self) -> str:
+        return json.dumps(self.to_dict())
+
+    def __repr__(self) -> str:
+        return str(self)
+
+    def __eq__(self, other: Configuration) -> bool:
+        return self.to_dict() == other.to_dict()
+
+    def create_pytorch_model(self):
+        raise NotImplementedError
 
 
 class HistoryItem:
@@ -87,13 +141,25 @@ class ToTOptimizer:
 
         raise NotImplementedError
 
+    @staticmethod
+    def create_candidate_from_dict(candidate_dict: Dict[str, Any]) -> Configuration:
+        return Configuration(candidate_dict)
+
     def generate_initial_candidates(self) -> List[Configuration]:
         """
         Calls the LLM to generate the initial candidates for the optimization.
         """
-        raise NotImplementedError
         # generate self.initial_candidates_to_generate candidates
-        candidates = ...
+        parser = JsonOutputParser()
+        candidates = generate_chained_llm_response(
+            [{} for _ in range(self.initial_candidates_to_generate)],
+            self.generation_prompt_template,
+            self.llm,
+            parser
+        )
+
+        # convert the candidates to Configuration objects
+        candidates = [self.create_candidate_from_dict(candidate) for candidate in candidates]
 
         # add the candidates to the history
         for candidate in candidates:

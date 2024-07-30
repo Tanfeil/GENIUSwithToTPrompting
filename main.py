@@ -7,6 +7,7 @@ from langchain_core.prompts import ChatPromptTemplate #requires python >=3.9
 from llm import init_ollama, generate_llm_response
 from retina_mnist_training import train_model
 from tot_optimization import ToTOptimizer
+from prompts import generation_prompt_template1, generation_prompt_template2
 
 
 def example_use_llm():
@@ -105,7 +106,10 @@ if __name__ == "__main__":
         llm_params["num_predict"] = args.num_predict
 
     # initialize the prompt templates
-    generation_prompt_template = ...
+    if args.generation_prompt == "specific_persona":
+        generation_prompt_template = generation_prompt_template1
+    else:
+        generation_prompt_template = generation_prompt_template2
     initial_evaluation_prompt_template = ...
     modification_prompt_template = ...
     continous_evaluation_prompt_template = ...
