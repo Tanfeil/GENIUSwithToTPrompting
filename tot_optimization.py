@@ -1,13 +1,83 @@
 from __future__ import annotations
 
+import ast
 import json
+import re
 from typing import Dict, Any, List, Tuple, Callable
 
 import wandb
 from langchain_core.output_parsers import JsonOutputParser
+from langchain_core.output_parsers.list import NumberedListOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 
 from llm import init_ollama, generate_chained_llm_response, generate_llm_response
+
+import torch.nn as nn
+
+class OperatorParser:
+    def __init__(self, max_number_of_operators: int = 5):
+        self.numbered_list_parser = NumberedListOutputParser()
+        self.max_number_of_operators = max_number_of_operators
+
+    def invoke(self, response) -> List[Tuple[str, List[Any], Dict[str, Any]]]:
+        """
+        Extracts the function calls from the response which is expected in the form of a numbered list with the function calls at the end seperated by a hypen -.
+        """
+        items = self.numbered_list_parser.invoke(response)[-self.max_number_of_operators:]
+
+        function_calls = []
+
+        for item in items:
+            try:
+                # extract function call from item
+                match = re.search(r'- (.+)', item)
+
+                if match:
+                    func_call = match.group(1)
+                    function_call = ast.parse(func_call)
+                    func_name = function_call.body[0].value.func.id
+                    raw_args = [arg for arg in function_call.body[0].value.args]
+                    args = []
+                    for arg in raw_args:
+                        if isinstance(arg, ast.Constant):
+                            args.append(arg.value)
+                        elif isinstance(arg, ast.List):
+                            args.append([elt.value for elt in arg.elts])
+                        elif isinstance(arg, ast.Dict):
+                            args.append({key.value: value.value for key, value in zip(arg.keys, arg.values)})
+                    kwargs = {kw.arg: kw.value for kw in function_call.body[0].value.keywords}
+
+                    function_calls.append((func_name, (args, kwargs)))
+            except AttributeError:
+                continue
+        return function_calls
+
+
+def function_calls_to_str(function_calls: List[Tuple[str, Any]]) -> str:
+    """
+    Converts the function calls to a string representation.
+    """
+    return "\n".join(
+        [f"{i + 1}. {func_name}({format_args(args)}{format_kwargs(kwargs)})" for i, (func_name, (args, kwargs)) in
+         enumerate(function_calls)])
+
+
+def format_args(args: List[Any]) -> str:
+    """
+    Formats the arguments to a string.
+    """
+    if not args:
+        return ""
+    return ", ".join([str(arg) for arg in args])
+
+
+def format_kwargs(kwargs: Dict[str, Any]) -> str:
+    """
+    Formats the keyword arguments to a string.
+    """
+    if not kwargs:
+        return ""
+    return ", ".join([f"{key}={value}" for key, value in kwargs.items()])
 
 
 class Configuration:
@@ -21,6 +91,7 @@ class Configuration:
         self.learning_rate = config_dict["learning_rate"]
         self.batch_size = config_dict["batch_size"]
         self.optimizer = config_dict["optimizer"]
+        self.dropout_rate = config_dict["dropout_rate"]
         if self.optimizer in ["adam", "adamw"]:
             self.beta1 = config_dict["beta1"]
             self.beta2 = config_dict["beta2"]
@@ -42,6 +113,7 @@ class Configuration:
             "learning_rate": self.learning_rate,
             "batch_size": self.batch_size,
             "optimizer": self.optimizer,
+            "droput_rate": self.dropout_rate
             "beta1": self.beta1,
             "beta2": self.beta2,
             "adamgrad": self.adamgrad,
@@ -59,8 +131,45 @@ class Configuration:
     def __eq__(self, other: Configuration) -> bool:
         return self.to_dict() == other.to_dict()
 
-    def create_pytorch_model(self):
-        raise NotImplementedError
+    def create_pytorch_model(self, input_size=(28, 28)):
+        layers = []
+        input_channels = 3  # Assuming RGB images as input
+
+        current_height, current_width = input_size
+
+        # Add convolutional layers
+        for out_channels, kernel_size in zip(self.conv_layer_channels, self.conv_layer_kernel_sizes):
+            layers.append(nn.Conv2d(input_channels, out_channels, kernel_size))
+            if self.conv_layer_batch_norm:
+                layers.append(nn.BatchNorm2d(out_channels))
+            layers.append(nn.ReLU())
+            if self.pooling_type == "max":
+                layers.append(nn.MaxPool2d(self.pooling_size))
+                current_height = (current_height - self.pooling_size) // self.pooling_size + 1
+                current_width = (current_width - self.pooling_size) // self.pooling_size + 1
+            elif self.pooling_type == "avg":
+                layers.append(nn.AvgPool2d(self.pooling_size))
+                current_height = (current_height - self.pooling_size) // self.pooling_size + 1
+                current_width = (current_width - self.pooling_size) // self.pooling_size + 1
+            input_channels = out_channels
+
+        # Flatten layer
+        layers.append(nn.Flatten())
+
+        # Add fully connected layers
+        input_dim = input_channels * current_height * current_width
+        for units in self.fc_layer_units:
+            layers.append(nn.Linear(input_dim, units))
+            layers.append(nn.Dropout(self.dropout_rate)) 
+            layers.append(nn.ReLU())
+            input_dim = units
+
+        # Add final output layer (assuming classification task with 10 classes)
+        layers.append(nn.Linear(input_dim, 5))
+
+        # Create the model
+        model = nn.Sequential(*layers)
+        return model
 
 class Evaluation:
     def __init__(self, eval_dict: dict, weights=None):
@@ -141,6 +250,10 @@ class History:
         return self.history[item]
 
 
+def performances_to_str(performances: List[Tuple[float, int]], fidelity_type) -> str:
+    return "\n".join([f"Accuracy {performance} at fidelity: {fidelity} {fidelity_type}" for performance, fidelity in performances])
+
+
 class ToTOptimizer:
     def __init__(
             self,
@@ -148,6 +261,7 @@ class ToTOptimizer:
             generation_prompt_template: ChatPromptTemplate,
             initial_evaluation_prompt_template: ChatPromptTemplate,
             modification_prompt_template: ChatPromptTemplate,
+            modification_prompt_type: str,
             continous_evaluation_prompt_template: ChatPromptTemplate,
             initial_evaluation_prompt_type: str,
             problem: Callable[[Configuration, int], float],
@@ -162,6 +276,7 @@ class ToTOptimizer:
             generation_prompt_template: ChatPromptTemplate that is used to generate the initial candidates.
             initial_evaluation_prompt_template: ChatPromptTemplate that is used to evaluate the initial candidates.
             modification_prompt_template: ChatPromptTemplate that is used to generate modifications for the candidates.
+            modification_prompt_type: Type of the modification prompt (either 'full_config' or 'change_operators')
             continous_evaluation_prompt_template: ChatPromptTemplate that is used to evaluate the candidates at different fidelity levels
             initial_evaluation_prompt_type: Type of evaluation prompt to use for the optimization (either "restricted" or "unrestricted").
             problem: Function that takes a configuration and a fidelity level and returns the performance of the configuration on the problem.
@@ -182,6 +297,7 @@ class ToTOptimizer:
         self.generation_prompt_template = generation_prompt_template
         self.initial_evaluation_prompt_template = initial_evaluation_prompt_template
         self.modification_prompt_template = modification_prompt_template
+        self.modification_prompt_type = modification_prompt_type
         self.continous_evaluation_prompt_template = continous_evaluation_prompt_template
         self.problem = problem
 
@@ -234,17 +350,64 @@ class ToTOptimizer:
         Returns:
             List of modified configurations.
         """
-        raise NotImplementedError
-        # generate modifications for the candidates
-        modifications = ...
+        # Use the LLM to generate modifications
+        if self.modification_prompt_type == "full_config":
+            parser = JsonOutputParser()
+        elif self.modification_prompt_type == "change_operators":
+            parser = OperatorParser()
+        else:
+            raise ValueError(f"Invalid modification prompt type: {self.modification_prompt_type}")
 
-        modified_candidates = ...  # list of tuples containing the modified candidates and their parent
+        inputs = []
+        number_of_modifications_per_candidate = candidates_to_generate // len(candidates)
+        generated_modified_configurations = []
+        for candidate in candidates:
+            # produce a trace string from the candidate including its parent configurations and performance
+            history = []
+            current_candidate = candidate
+            while current_candidate is not None:
+                history.append((current_candidate, self.history[current_candidate].performances))
+                current_candidate = self.history[current_candidate].parent
 
-        # add the modifications to the history
-        for candidate, parent in modified_candidates:
-            self.history.add_item(candidate, "modification", parent)
+            # build the string representation of the trace from oldest to newest
+            trace = "\n".join([f"{candidate}\n Performances: {performances_to_str(performances, self.fidelity_type)} for " for candidate, performances in history[::-1]])
+            for _ in range(number_of_modifications_per_candidate):
+                inputs.append({"trace": trace})
 
-        return modifications
+            modifications = generate_chained_llm_response(
+                inputs,
+                self.modification_prompt_template,
+                self.llm,
+                parser
+            )
+
+            # build the new configurations from the modifications
+            if self.modification_prompt_type == "full_config":
+                modified_candidates = [self.create_candidate_from_dict(modification) for modification in modifications]
+            elif self.modification_prompt_type == "change_operators":
+                modified_candidates = self.apply_operators(modifications, candidate)
+
+            generated_modified_configurations += modified_candidates
+
+            # add the modified candidates to the history with their parent configurations
+            for modified_candidate in modified_candidates:
+                self.history.add_item(modified_candidate, "modification", candidate)
+
+        return generated_modified_configurations
+
+
+    def apply_operators(self, modifications: List[Tuple[str, List[Any], Dict[str, Any]]], candidate: Configuration) -> List[Configuration]:
+        """
+        Applies the operators to the candidate configuration to generate the modified configurations.
+
+        Args:
+            modifications: List of modifications to apply to the candidate configuration.
+            candidate: The candidate configuration to apply the modifications to.
+
+        Returns:
+            List of modified configurations.
+        """
+        raise NotImplementedError("This function should apply the operators to the candidate configuration.")
 
     def predict_performance_for_candidates(self, candidates: List[Configuration]) -> List[float]:
         """
