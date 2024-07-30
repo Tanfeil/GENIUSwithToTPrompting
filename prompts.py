@@ -26,6 +26,7 @@ You should output the configuration as a JSON code block that looks like this:
     "pooling_type": "max" or "average",
     "pooling_size": x, // integer
     "fc_layer_units": [x, ...], // list of integers with at least one element
+    "dropout_rate": x, // float
     "learning_rate": x, // float
     "batch_size": x, // integer
     "optimizer": "adam" or "adamw" or "sgd", 
@@ -78,6 +79,7 @@ You should output the configuration as a JSON code block that looks like this:
     "pooling_type": "max" or "average",
     "pooling_size": x, // integer
     "fc_layer_units": [x, ...], // list of integers with at least one element
+    "dropout_rate": x, // float
     "learning_rate": x, // float
     "batch_size": x, // integer
     "optimizer": "adam" or "adamw" or "sgd", 
@@ -135,9 +137,10 @@ Please provide a configuration for the next candidate that is diverse from the o
 3. **Add or remove batch normalization.**
 4. **Change the pooling type (Max or Average pooling) or the pooling size.**
 5. **Change the number of units in one or more fully connected layers.**
-6. **Change the learning rate.**
-7. **Change the batch size.**
-8. **Change the optimizer or its hyperparameters.**
+6. **Change the dropout rate.**
+7. **Change the learning rate.**
+8. **Change the batch size.**
+9. **Change the optimizer or its hyperparameters.**
 
 Ensure that the changes are sensible and do not deviate significantly from the original design.
 
@@ -150,6 +153,7 @@ You should output the configuration as a JSON code block that looks like this:
     "pooling_type": "max" or "average",
     "pooling_size": x, // integer
     "fc_layer_units": [x, ...], // list of integers with at least one element
+    "dropout_rate": x, // float
     "learning_rate": x, // float
     "batch_size": x, // integer
     "optimizer": "adam" or "adamw" or "sgd", 
@@ -204,6 +208,7 @@ You should output the configuration as a JSON code block that looks like this:
     "pooling_type": "max" or "average",
     "pooling_size": x, // integer
     "fc_layer_units": [x, ...], // list of integers with at least one element
+    "dropout_rate": x, // float
     "learning_rate": x, // float
     "batch_size": x, // integer
     "optimizer": "adam" or "adamw" or "sgd", 
@@ -258,9 +263,10 @@ You can make up to five changes by outputting a list of five change modification
 8. Change number of units in fully connected layers -> change_hidden_units(list_of_unit_numbers: List[int]) 
 9. Add fully connected layer -> add_fully_connected_layer(number_of_units: int)
 10. Remove fully connected layer -> remove_fully_connected_layer(index_of_layer: int)
-11. Change the learning rate -> change_learning_rate(new_learning_rate: float) 
-12. Change the batch size -> change_batch_size(new_batch_size: int) 
-13. Change the optimizer -> change_optimizer(new_optimizer: str, dict_of_hyperparameters_of_optimizer: Dict[str, Any])
+11. Change the dropout rate -> change_dropout_rate(new_dropout_rate: float)
+12. Change the learning rate -> change_learning_rate(new_learning_rate: float) 
+13. Change the batch size -> change_batch_size(new_batch_size: int) 
+14. Change the optimizer -> change_optimizer(new_optimizer: str, dict_of_hyperparameters_of_optimizer: Dict[str, Any])
 
 Now, think about the changes you want to apply. Give a reason for each change first and then what you want to change. Make sure to only choose up to 5 changes. 
 
