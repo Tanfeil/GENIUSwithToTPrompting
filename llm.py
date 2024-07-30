@@ -30,9 +30,11 @@ def init_ollama(
 
 
 def generate_llm_response(prompt_inputs: List[Dict[str, str]], prompt_template: ChatPromptTemplate,
-                          chat_model: ChatOllama) -> List[str]:
+                          chat_model: ChatOllama, parser: JsonOutputParser = None) -> List[str]:
     prompts = prompt_template.batch(prompt_inputs)
     responses = chat_model.batch(prompts)
+    if parser is not None:
+        responses = parser.batch(responses)
     return [response.content for response in responses]
 
 

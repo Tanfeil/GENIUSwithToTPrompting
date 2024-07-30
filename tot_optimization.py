@@ -10,7 +10,7 @@ from langchain_core.output_parsers import JsonOutputParser
 from langchain_core.output_parsers.list import NumberedListOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 
-from llm import init_ollama, generate_chained_llm_response
+from llm import init_ollama, generate_chained_llm_response, generate_llm_response
 
 import torch.nn as nn
 
@@ -171,6 +171,58 @@ class Configuration:
         model = nn.Sequential(*layers)
         return model
 
+class Evaluation:
+    def __init__(self, eval_dict: dict, weights=None):
+        self.performance_potential = eval_dict.get("performance_potential", 0.0)
+        self.efficiency = eval_dict.get("efficiency", 0.0)
+        self.robustness = eval_dict.get("robustness", 0.0)
+
+        if weights is not None:
+            self.weights = weights
+        else:
+            self.weights = {
+                "performance_potential": 0.6,
+                "efficiency": 0.2,
+                "robustness": 0.2
+            }
+
+    def to_dict(self) -> dict:
+        return {
+            "performance_potential": self.performance_potential,
+            "efficiency": self.efficiency,
+            "robustness": self.robustness
+        }
+
+    def __str__(self) -> str:
+        return json.dumps(self.to_dict(), indent=4)
+
+    def __repr__(self) -> str:
+        return str(self)
+
+    def __eq__(self, other: 'Evaluation') -> bool:
+        return self.to_dict() == other.to_dict()
+
+    def performance(self) -> float:
+        # Calculate the weighted sum
+        weighted_sum = (
+            self.performance_potential * self.weights.get("performance_potential", 0.0) +
+            self.efficiency * self.weights.get("efficiency", 0.0) +
+            self.robustness * self.weights.get("robustness", 0.0)
+        )
+        return weighted_sum
+
+    def __lt__(self, other: 'Evaluation') -> bool:
+        return self.performance() < other.performance()
+
+    def __le__(self, other: 'Evaluation') -> bool:
+        return self == other or self < other
+
+    def __gt__(self, other: 'Evaluation') -> bool:
+        return not self <= other
+
+    def __ge__(self, other: 'Evaluation') -> bool:
+        return not self < other
+
 
 class HistoryItem:
     def __init__(self, configuration: Configuration, origin: str, parent: HistoryItem | None = None):
@@ -211,6 +263,7 @@ class ToTOptimizer:
             modification_prompt_template: ChatPromptTemplate,
             modification_prompt_type: str,
             continous_evaluation_prompt_template: ChatPromptTemplate,
+            initial_evaluation_prompt_type: str,
             problem: Callable[[Configuration, int], float],
             fidelity_type: str = "epochs",
             fidelity_levels: Tuple[int] | List[int] = (2, 5, 10, 20),
@@ -225,6 +278,7 @@ class ToTOptimizer:
             modification_prompt_template: ChatPromptTemplate that is used to generate modifications for the candidates.
             modification_prompt_type: Type of the modification prompt (either 'full_config' or 'change_operators')
             continous_evaluation_prompt_template: ChatPromptTemplate that is used to evaluate the candidates at different fidelity levels
+            initial_evaluation_prompt_type: Type of evaluation prompt to use for the optimization (either "restricted" or "unrestricted").
             problem: Function that takes a configuration and a fidelity level and returns the performance of the configuration on the problem.
             fidelity_type: The type of fidelity to use for the optimization.
             fidelity_levels: List of integers representing the budget at each fidelity level.
@@ -239,6 +293,7 @@ class ToTOptimizer:
         self.remaining_population_sizes = population_sizes[1:]
         self.initial_candidates_to_generate = candidates_to_generate[0]
         self.remaining_candidates_to_generate = candidates_to_generate[1:]
+        self.initial_evaluation_prompt_type = evaluation_prompt_type
         self.generation_prompt_template = generation_prompt_template
         self.initial_evaluation_prompt_template = initial_evaluation_prompt_template
         self.modification_prompt_template = modification_prompt_template
@@ -356,21 +411,36 @@ class ToTOptimizer:
 
     def predict_performance_for_candidates(self, candidates: List[Configuration]) -> List[float]:
         """
-        Evaluates the candidates by calling the LLM to predict the performance of the given candidates.
+               Evaluates the candidates by calling the LLM to predict the performance of the given candidates.
 
-        Args:
-            candidates: List of configurations to evaluate.
+               Args:
+                   candidates: List of configurations to evaluate.
 
-        Returns:
-            List of predicted performance metrics for the given candidates.
-        """
-        raise NotImplementedError
-        # evaluate the candidates using the LLM
-        predicted_performances = ...
+               Returns:
+                   List of predicted performance metrics for the given candidates.
+               """
+        # Evaluate candidates using the LLM
+        parser = JsonOutputParser()
+        evaluations = generate_llm_response(
+            [{"candidate": str(candidate)} for candidate in candidates],
+            self.initial_evaluation_prompt_template,
+            self.llm,
+            parser=parser
+        )
 
-        # add the performance predictions to the history
+        if self.initial_evaluation_prompt_type == "unrestricted":
+            evaluations = [Evaluation(e, weights={"performance_potential": 1.0}) for e in evaluations]
+        else:
+            evaluations = [Evaluation(e) for e in evaluations]
+        predicted_performances = [e.performance() for e in evaluations]
+
+        # Add performance predictions to the history
         for candidate, performance_prediction in zip(candidates, predicted_performances):
-            self.history[candidate].add_performance_prediction(performance_prediction)
+            if candidate not in self.history:
+                self.history[candidate] = []
+            self.history[candidate].append(performance_prediction)
+
+        return predicted_performances
 
     def evaluate_candidates(self, candidates: List[Configuration], fidelity: int) -> List[float]:
         """

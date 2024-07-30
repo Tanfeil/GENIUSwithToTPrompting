@@ -7,6 +7,7 @@ from langchain_core.prompts import ChatPromptTemplate #requires python >=3.9
 from llm import init_ollama, generate_llm_response
 from retina_mnist_training import train_model
 from tot_optimization import ToTOptimizer
+
 from prompts import generation_prompt_template1, generation_prompt_template2, modification_prompt_template_restricted, \
     modification_prompt_template_unrestricted, modification_prompt_template_operators
 
@@ -112,7 +113,10 @@ if __name__ == "__main__":
     else:
         generation_prompt_template = generation_prompt_template2
 
-    initial_evaluation_prompt_template = ...
+    if args.initial_evaluation_prompt == "restricted":
+        initial_evaluation_prompt_template = evaluation_prompt_restricted
+    else:
+        initial_evaluation_prompt_template = evaluation_prompt_unrestricted
 
     if args.modification_prompt == "restricted":
         modification_prompt_template = modification_prompt_template_restricted
@@ -135,6 +139,7 @@ if __name__ == "__main__":
         llm_params=llm_params,
         generation_prompt_template=generation_prompt_template,
         initial_evaluation_prompt_template=initial_evaluation_prompt_template,
+        initial_evaluation_prompt_type=args.initial_evaluation_prompt,
         modification_prompt_template=modification_prompt_template,
         modification_prompt_type="change_operators" if args.modification_prompt == "operator_modifications" else "full_config",
         continous_evaluation_prompt_template=continous_evaluation_prompt_template,
