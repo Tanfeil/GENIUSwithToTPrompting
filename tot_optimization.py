@@ -94,7 +94,7 @@ class Configuration:
             input_dim = units
 
         # Add final output layer (assuming classification task with 10 classes)
-        layers.append(nn.Linear(input_dim, 10))
+        layers.append(nn.Linear(input_dim, 5))
 
         # Create the model
         model = nn.Sequential(*layers)
