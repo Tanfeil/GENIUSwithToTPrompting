@@ -149,7 +149,7 @@ class ToTOptimizer:
             initial_evaluation_prompt_template: ChatPromptTemplate,
             modification_prompt_template: ChatPromptTemplate,
             continous_evaluation_prompt_template: ChatPromptTemplate,
-            evaluation_prompt_type: str,
+            initial_evaluation_prompt_type: str,
             problem: Callable[[Configuration, int], float],
             fidelity_type: str = "epochs",
             fidelity_levels: Tuple[int] | List[int] = (2, 5, 10, 20),
@@ -163,7 +163,7 @@ class ToTOptimizer:
             initial_evaluation_prompt_template: ChatPromptTemplate that is used to evaluate the initial candidates.
             modification_prompt_template: ChatPromptTemplate that is used to generate modifications for the candidates.
             continous_evaluation_prompt_template: ChatPromptTemplate that is used to evaluate the candidates at different fidelity levels
-            evaluation_prompt_type: Type of evaluation prompt to use for the optimization (either "restricted" or "unrestricted").
+            initial_evaluation_prompt_type: Type of evaluation prompt to use for the optimization (either "restricted" or "unrestricted").
             problem: Function that takes a configuration and a fidelity level and returns the performance of the configuration on the problem.
             fidelity_type: The type of fidelity to use for the optimization.
             fidelity_levels: List of integers representing the budget at each fidelity level.
@@ -178,7 +178,7 @@ class ToTOptimizer:
         self.remaining_population_sizes = population_sizes[1:]
         self.initial_candidates_to_generate = candidates_to_generate[0]
         self.remaining_candidates_to_generate = candidates_to_generate[1:]
-        self.evaluation_prompt_type = evaluation_prompt_type
+        self.initial_evaluation_prompt_type = evaluation_prompt_type
         self.generation_prompt_template = generation_prompt_template
         self.initial_evaluation_prompt_template = initial_evaluation_prompt_template
         self.modification_prompt_template = modification_prompt_template
@@ -265,7 +265,7 @@ class ToTOptimizer:
             parser=parser
         )
 
-        if self.evaluation_prompt_type == "unrestricted":
+        if self.initial_evaluation_prompt_type == "unrestricted":
             evaluations = [Evaluation(e, weights={"performance_potential": 1.0}) for e in evaluations]
         else:
             evaluations = [Evaluation(e) for e in evaluations]

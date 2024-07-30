@@ -130,6 +130,7 @@ if __name__ == "__main__":
         llm_params=llm_params,
         generation_prompt_template=generation_prompt_template,
         initial_evaluation_prompt_template=initial_evaluation_prompt_template,
+        initial_evaluation_prompt_type=args.initial_evaluation_prompt,
         modification_prompt_template=modification_prompt_template,
         continous_evaluation_prompt_template=continous_evaluation_prompt_template,
         problem=train_model,
