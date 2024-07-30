@@ -9,6 +9,7 @@ from langchain_core.prompts import ChatPromptTemplate
 
 from llm import init_ollama, generate_chained_llm_response
 
+import torch.nn as nn
 
 class Configuration:
     def __init__(self, config_dict: dict):
