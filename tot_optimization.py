@@ -89,6 +89,7 @@ class Configuration:
         input_dim = input_channels * current_height * current_width
         for units in self.fc_layer_units:
             layers.append(nn.Linear(input_dim, units))
+            layers.append(nn.Dropout(self. dropout_rate)) 
             layers.append(nn.ReLU())
             input_dim = units
 
