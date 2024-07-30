@@ -1,10 +1,12 @@
 # this file contains the code to access the LLM with is a ChatModel from langchain using the adapter for Ollama
 # instructions for the setup can be found in the readme
 import json
+import re
 from typing import List, Dict
 
 from langchain_community.chat_models.ollama import ChatOllama
 from langchain_core.output_parsers.json import JsonOutputParser
+from langchain_core.output_parsers.list import NumberedListOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 
 
@@ -34,7 +36,8 @@ def generate_llm_response(prompt_inputs: List[Dict[str, str]], prompt_template: 
 
 
 def generate_chained_llm_response(prompt_inputs: List[Dict[str, str]], prompt_template: ChatPromptTemplate,
-                                  chat_model: ChatOllama, parser: JsonOutputParser) -> List[dict]:
+                                  chat_model: ChatOllama, parser: JsonOutputParser | NumberedListOutputParser) -> List[
+    dict]:
     """
     Generates the responses where the previous responses are inputted to the next prompt as "history" field.
 
@@ -43,14 +46,45 @@ def generate_chained_llm_response(prompt_inputs: List[Dict[str, str]], prompt_te
     :param chat_model (ChatOllama): Chat model
     :param parser (JsonOutputParser): Output parser
     """
-    chain = chat_model | parser
     responses = []
     history = ""
     for prompt_input in prompt_inputs:
         prompt_input["history"] = history
         prompt = prompt_template.invoke(prompt_input)
-        response = chain.invoke(prompt)
+        response = chat_model.invoke(prompt)
+
+        # either parse the response directly or try to remove comments from the json block
+        if isinstance(parser, JsonOutputParser):
+            response = remove_comments_in_json(response.content)
+            response = parser.parse(response)
+        else:
+            response = parser.parse(response)
+
         responses.append(response)
         history += json.dumps(response) + "\n\n"
 
     return responses
+
+
+def remove_comments_in_json(string):
+    """
+    Remove the comments in a json string.
+    Example:
+    ```json
+    {
+        "Anohter key": 3, // this is a comment
+        "Overall": 2
+    }
+    ```
+    Removes the comment after the "Another key" key.
+    :param string:
+    :return:
+    """
+    lines = string.split("\n")
+    # try to match the line to "key": value_without_quotes pattern
+    pattern = r'(\s*".*?":\s*?)(.*)(\s*?)(//.*)'
+    for i in range(len(lines)):
+        match = re.match(pattern, lines[i])
+        if match is not None:
+            lines[i] = match.group(1) + match.group(2) + match.group(3)
+    return "\n".join(lines)
