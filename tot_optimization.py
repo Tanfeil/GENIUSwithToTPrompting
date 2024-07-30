@@ -1,15 +1,82 @@
 from __future__ import annotations
 
+import ast
 import json
+import re
 from typing import Dict, Any, List, Tuple, Callable
-
-from langchain_core.output_parsers import JsonOutputParser
 
 import wandb
 from langchain_core.output_parsers import JsonOutputParser
+from langchain_core.output_parsers.list import NumberedListOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 
 from llm import init_ollama, generate_chained_llm_response
+
+
+class OperatorParser:
+    def __init__(self, max_number_of_operators: int = 5):
+        self.numbered_list_parser = NumberedListOutputParser()
+        self.max_number_of_operators = max_number_of_operators
+
+    def invoke(self, response) -> List[Tuple[str, List[Any], Dict[str, Any]]]:
+        """
+        Extracts the function calls from the response which is expected in the form of a numbered list with the function calls at the end seperated by a hypen -.
+        """
+        items = self.numbered_list_parser.invoke(response)[-self.max_number_of_operators:]
+
+        function_calls = []
+
+        for item in items:
+            try:
+                # extract function call from item
+                match = re.search(r'- (.+)', item)
+
+                if match:
+                    func_call = match.group(1)
+                    function_call = ast.parse(func_call)
+                    func_name = function_call.body[0].value.func.id
+                    raw_args = [arg for arg in function_call.body[0].value.args]
+                    args = []
+                    for arg in raw_args:
+                        if isinstance(arg, ast.Constant):
+                            args.append(arg.value)
+                        elif isinstance(arg, ast.List):
+                            args.append([elt.value for elt in arg.elts])
+                        elif isinstance(arg, ast.Dict):
+                            args.append({key.value: value.value for key, value in zip(arg.keys, arg.values)})
+                    kwargs = {kw.arg: kw.value for kw in function_call.body[0].value.keywords}
+
+                    function_calls.append((func_name, (args, kwargs)))
+            except AttributeError:
+                continue
+        return function_calls
+
+
+def function_calls_to_str(function_calls: List[Tuple[str, Any]]) -> str:
+    """
+    Converts the function calls to a string representation.
+    """
+    return "\n".join(
+        [f"{i + 1}. {func_name}({format_args(args)}{format_kwargs(kwargs)})" for i, (func_name, (args, kwargs)) in
+         enumerate(function_calls)])
+
+
+def format_args(args: List[Any]) -> str:
+    """
+    Formats the arguments to a string.
+    """
+    if not args:
+        return ""
+    return ", ".join([str(arg) for arg in args])
+
+
+def format_kwargs(kwargs: Dict[str, Any]) -> str:
+    """
+    Formats the keyword arguments to a string.
+    """
+    if not kwargs:
+        return ""
+    return ", ".join([f"{key}={value}" for key, value in kwargs.items()])
 
 
 class Configuration:
@@ -91,6 +158,10 @@ class History:
         return self.history[item]
 
 
+def performances_to_str(performances: List[Tuple[float, int]], fidelity_type) -> str:
+    return "\n".join([f"Accuracy {performance} at fidelity: {fidelity} {fidelity_type}" for performance, fidelity in performances])
+
+
 class ToTOptimizer:
     def __init__(
             self,
@@ -98,6 +169,7 @@ class ToTOptimizer:
             generation_prompt_template: ChatPromptTemplate,
             initial_evaluation_prompt_template: ChatPromptTemplate,
             modification_prompt_template: ChatPromptTemplate,
+            modification_prompt_type: str,
             continous_evaluation_prompt_template: ChatPromptTemplate,
             problem: Callable[[Configuration, int], float],
             fidelity_type: str = "epochs",
@@ -111,6 +183,7 @@ class ToTOptimizer:
             generation_prompt_template: ChatPromptTemplate that is used to generate the initial candidates.
             initial_evaluation_prompt_template: ChatPromptTemplate that is used to evaluate the initial candidates.
             modification_prompt_template: ChatPromptTemplate that is used to generate modifications for the candidates.
+            modification_prompt_type: Type of the modification prompt (either 'full_config' or 'change_operators')
             continous_evaluation_prompt_template: ChatPromptTemplate that is used to evaluate the candidates at different fidelity levels
             problem: Function that takes a configuration and a fidelity level and returns the performance of the configuration on the problem.
             fidelity_type: The type of fidelity to use for the optimization.
@@ -129,6 +202,7 @@ class ToTOptimizer:
         self.generation_prompt_template = generation_prompt_template
         self.initial_evaluation_prompt_template = initial_evaluation_prompt_template
         self.modification_prompt_template = modification_prompt_template
+        self.modification_prompt_type = modification_prompt_type
         self.continous_evaluation_prompt_template = continous_evaluation_prompt_template
         self.problem = problem
 
@@ -170,7 +244,7 @@ class ToTOptimizer:
         return candidates
 
     def generate_modifications_for_candidates(self, candidates: List[Configuration], candidates_to_generate: int) -> \
-    List[Configuration]:
+            List[Configuration]:
         """
         Uses the LLM to generate modifications for the given candidates.
 
@@ -181,34 +255,64 @@ class ToTOptimizer:
         Returns:
             List of modified configurations.
         """
-        # Flatten the list of candidate configurations into a dictionary format for the LLM
-        candidate_dicts = [candidate.to_dict() for candidate in candidates]
-
-        # Prepare the prompt for generating modifications
-        prompt = self.modification_prompt_template.format(
-            candidates=candidate_dicts,
-            num_modifications=candidates_to_generate
-        )
-
         # Use the LLM to generate modifications
-        parser = JsonOutputParser()
-        modifications_dicts = generate_chained_llm_response(
-            [{"prompt": prompt}],
-            self.modification_prompt_template,
-            self.llm,
-            parser
-        )
+        if self.modification_prompt_type == "full_config":
+            parser = JsonOutputParser()
+        elif self.modification_prompt_type == "change_operators":
+            parser = OperatorParser()
+        else:
+            raise ValueError(f"Invalid modification prompt type: {self.modification_prompt_type}")
 
-        # Create Configuration objects from the generated modifications
-        modified_candidates = [self.create_candidate_from_dict(modification) for modification in modifications_dicts]
+        inputs = []
+        number_of_modifications_per_candidate = candidates_to_generate // len(candidates)
+        generated_modified_configurations = []
+        for candidate in candidates:
+            # produce a trace string from the candidate including its parent configurations and performance
+            history = []
+            current_candidate = candidate
+            while current_candidate is not None:
+                history.append((current_candidate, self.history[current_candidate].performances))
+                current_candidate = self.history[current_candidate].parent
 
-        # Add the modified candidates to the history with their parent configurations
-        parent_candidates = [candidate for candidate in candidates for _ in
-                             range(candidates_to_generate // len(candidates))]
-        for modified_candidate, parent in zip(modified_candidates, parent_candidates):
-            self.history.add_item(modified_candidate, "modification", parent)
+            # build the string representation of the trace from oldest to newest
+            trace = "\n".join([f"{candidate}\n Performances: {performances_to_str(performances, self.fidelity_type)} for " for candidate, performances in history[::-1]])
+            for _ in range(number_of_modifications_per_candidate):
+                inputs.append({"trace": trace})
 
-        return modified_candidates
+            modifications = generate_chained_llm_response(
+                inputs,
+                self.modification_prompt_template,
+                self.llm,
+                parser
+            )
+
+            # build the new configurations from the modifications
+            if self.modification_prompt_type == "full_config":
+                modified_candidates = [self.create_candidate_from_dict(modification) for modification in modifications]
+            elif self.modification_prompt_type == "change_operators":
+                modified_candidates = self.apply_operators(modifications, candidate)
+
+            generated_modified_configurations += modified_candidates
+
+            # add the modified candidates to the history with their parent configurations
+            for modified_candidate in modified_candidates:
+                self.history.add_item(modified_candidate, "modification", candidate)
+
+        return generated_modified_configurations
+
+
+    def apply_operators(self, modifications: List[Tuple[str, List[Any], Dict[str, Any]]], candidate: Configuration) -> List[Configuration]:
+        """
+        Applies the operators to the candidate configuration to generate the modified configurations.
+
+        Args:
+            modifications: List of modifications to apply to the candidate configuration.
+            candidate: The candidate configuration to apply the modifications to.
+
+        Returns:
+            List of modified configurations.
+        """
+        raise NotImplementedError("This function should apply the operators to the candidate configuration.")
 
     def predict_performance_for_candidates(self, candidates: List[Configuration]) -> List[float]:
         """
