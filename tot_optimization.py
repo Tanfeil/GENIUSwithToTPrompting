@@ -30,7 +30,7 @@ class Configuration:
         # initialize the optimizer specific parameters
         self.beta1 = None
         self.beta2 = None
-        self.adamgrad = None
+        self.amsgrad = None
         self.momentum = None
         self.nesterov = None
 
@@ -38,7 +38,7 @@ class Configuration:
         if self.optimizer in ["adam", "adamw"]:
             self.beta1 = config_dict["beta1"]
             self.beta2 = config_dict["beta2"]
-            self.adamgrad = config_dict["adamgrad"]
+            self.amsgrad = config_dict["amsgrad"]
         elif self.optimizer == "sgd":
             self.momentum = config_dict["momentum"]
             self.nesterov = config_dict["nesterov"]
@@ -59,7 +59,7 @@ class Configuration:
             "droput_rate": self.dropout_rate,
             "beta1": self.beta1,
             "beta2": self.beta2,
-            "adamgrad": self.adamgrad,
+            "amsgrad": self.amsgrad,
             "momentum": self.momentum,
             "nesterov": self.nesterov,
             "weight_decay": self.weight_decay
@@ -89,7 +89,7 @@ class Configuration:
             self.dropout_rate,
             self.beta1,
             self.beta2,
-            self.adamgrad,
+            self.amsgrad,
             self.momentum,
             self.nesterov,
             self.weight_decay
@@ -98,10 +98,10 @@ class Configuration:
     def create_optimizer(self, model: nn.Module) -> torch.optim.Optimizer:
         if self.optimizer == "adam":
             return optim.Adam(model.parameters(), lr=self.learning_rate, betas=(self.beta1, self.beta2),
-                              weight_decay=self.weight_decay, amsgrad=self.adamgrad)
+                              weight_decay=self.weight_decay, amsgrad=self.amsgrad)
         elif self.optimizer == "adamw":
             return optim.AdamW(model.parameters(), lr=self.learning_rate, betas=(self.beta1, self.beta2),
-                               weight_decay=self.weight_decay, amsgrad=self.adamgrad)
+                               weight_decay=self.weight_decay, amsgrad=self.amsgrad)
         elif self.optimizer == "sgd":
             return optim.SGD(model.parameters(), lr=self.learning_rate, momentum=self.momentum, nesterov=self.nesterov,
                              weight_decay=self.weight_decay)
@@ -209,7 +209,7 @@ class Configuration:
         if new_optimizer in ["adam", "adamw"]:
             self.beta1 = dict_of_hyperparameters_of_optimizer["beta1"]
             self.beta2 = dict_of_hyperparameters_of_optimizer["beta2"]
-            self.adamgrad = dict_of_hyperparameters_of_optimizer["adamgrad"]
+            self.amsgrad = dict_of_hyperparameters_of_optimizer["amsgrad"]
         elif new_optimizer == "sgd":
             self.momentum = dict_of_hyperparameters_of_optimizer["momentum"]
             self.nesterov = dict_of_hyperparameters_of_optimizer["nesterov"]
