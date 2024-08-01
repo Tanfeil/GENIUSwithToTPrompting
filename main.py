@@ -5,7 +5,7 @@ from argparse import ArgumentParser, MetavarTypeHelpFormatter
 from langchain_core.prompts import ChatPromptTemplate #requires python >=3.9
 
 from llm import init_ollama, generate_llm_response
-from retina_mnist_training import train_model
+from training.retina_mnist_training import train_model_with_fidelities
 from tot_optimization import ToTOptimizer
 
 from prompts import generation_prompt_template1, generation_prompt_template2, modification_prompt_template_restricted, \
@@ -143,7 +143,7 @@ if __name__ == "__main__":
         modification_prompt_template=modification_prompt_template,
         modification_prompt_type="change_operators" if args.modification_prompt == "operator_modifications" else "full_config",
         continous_evaluation_prompt_template=continous_evaluation_prompt_template,
-        problem=train_model,
+        problem=train_model_with_fidelities,
         **optional_args
     )
 

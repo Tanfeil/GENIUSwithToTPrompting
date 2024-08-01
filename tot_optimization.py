@@ -276,11 +276,12 @@ class ToTOptimizer:
             modification_prompt_type: str,
             continous_evaluation_prompt_template: ChatPromptTemplate,
             initial_evaluation_prompt_type: str,
-            problem: Callable[[Configuration, int], float],
+            problem: Callable[[Configuration, int, str, int], float],
             fidelity_type: str = "epochs",
             fidelity_levels: Tuple[int] | List[int] = (2, 5, 10, 20),
             population_sizes: Tuple[int] | List[int] = (100, 40, 10, 5),
             candidates_to_generate: Tuple[int] | List[int] = (150, 60, 20, 10),
+            epochs: int = 20,
     ):
         """
         Args:
@@ -296,6 +297,7 @@ class ToTOptimizer:
             fidelity_levels: List of integers representing the budget at each fidelity level.
             population_sizes: List of integers representing the population size at each fidelity level.
             candidates_to_generate: List of integers representing the number of candidates to generate at each fidelity level.
+            epochs: Number of epochs to train the model for if the fidelity is not set to epochs. Default is 20.
         """
         # save the parameters
         self.fidelity_type = fidelity_type
@@ -312,6 +314,7 @@ class ToTOptimizer:
         self.modification_prompt_type = modification_prompt_type
         self.continous_evaluation_prompt_template = continous_evaluation_prompt_template
         self.problem = problem
+        self.epochs = epochs
 
         # initialize the LLM model
         self.llm = init_ollama(**llm_params)
@@ -458,7 +461,7 @@ class ToTOptimizer:
         """
         Evaluate the candidates using the given fidelity level on the problem.
         """
-        performances = [self.problem(candidate, fidelity) for candidate in candidates]
+        performances = [self.problem(candidate, fidelity, self.fidelity_type, self.epochs) for candidate in candidates]
 
         # add the evaluations to the history
         for candidate, performance in zip(candidates, performances):
