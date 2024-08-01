@@ -85,8 +85,8 @@ def generate_llm_response(prompt_inputs: List[Dict[str, str]], prompt_template: 
 
 def generate_chained_llm_response(prompt_inputs: List[Dict[str, str]], prompt_template: ChatPromptTemplate,
                                   chat_model: ChatOllama, parser: JsonOutputParser | OperatorParser, use_tqdm=True) -> \
-List[
-    dict]:
+        List[
+            dict]:
     """
     Generates the responses where the previous responses are inputted to the next prompt as "history" field.
 
@@ -108,6 +108,7 @@ List[
         if isinstance(parser, JsonOutputParser):
             response = remove_comments_in_json(response.content)
             response = lowercase_true_false(response)
+            response = remove_final_comma_in_json(response)
             response = parser.invoke(response)
             history += json.dumps(response) + "\n\n"
         else:
@@ -148,6 +149,24 @@ def lowercase_true_false(string: str) -> str:
     Lowercases the "true" and "false" strings in the JSON.
     """
     return string.replace("True", "true").replace("False", "false")
+
+
+def remove_final_comma_in_json(string):
+    """
+    Remove the final comma in a json string, but only for the last row.
+    Example:
+    ```json
+    {
+        "Anohter key": 3,
+        "Overall": 2,
+    }
+    ```
+    Removes only the comma after the "Overall" key.
+    :param string:
+    :return:
+    """
+    pattern = r',\s*}\s*$'
+    return re.sub(pattern, "\n}", string)
 
 
 def function_calls_to_str(function_calls: List[Tuple[str, Any]]) -> str:
