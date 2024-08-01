@@ -1,14 +1,16 @@
 # this file contains the code to access the LLM with is a ChatModel from langchain using the adapter for Ollama
 # instructions for the setup can be found in the readme
+import ast
 import json
 import re
 from typing import List, Dict, Tuple, Any
-import ast
 
 from langchain_community.chat_models.ollama import ChatOllama
 from langchain_core.output_parsers.json import JsonOutputParser
 from langchain_core.output_parsers.list import NumberedListOutputParser
 from langchain_core.prompts import ChatPromptTemplate
+from tqdm import tqdm
+
 
 class OperatorParser:
     def __init__(self, max_number_of_operators: int = 5):
@@ -48,6 +50,7 @@ class OperatorParser:
                 continue
         return function_calls
 
+
 def init_ollama(
         model: str = "mistral",
         temperature: float = 0,
@@ -76,7 +79,7 @@ def generate_llm_response(prompt_inputs: List[Dict[str, str]], prompt_template: 
 
 
 def generate_chained_llm_response(prompt_inputs: List[Dict[str, str]], prompt_template: ChatPromptTemplate,
-                                  chat_model: ChatOllama, parser: JsonOutputParser | OperatorParser) -> List[
+                                  chat_model: ChatOllama, parser: JsonOutputParser | OperatorParser, use_tqdm=True) -> List[
     dict]:
     """
     Generates the responses where the previous responses are inputted to the next prompt as "history" field.
@@ -85,10 +88,12 @@ def generate_chained_llm_response(prompt_inputs: List[Dict[str, str]], prompt_te
     :param prompt_template (ChatPromptTemplate): Prompt template
     :param chat_model (ChatOllama): Chat model
     :param parser (JsonOutputParser): Output parser
+    :param use_tqdm (bool): Whether to use tqdm for progress bar
     """
     responses = []
     history = ""
-    for prompt_input in prompt_inputs:
+    tq = tqdm if use_tqdm else lambda x: x
+    for prompt_input in tq(prompt_inputs):
         prompt_input["history"] = history
         prompt = prompt_template.invoke(prompt_input)
         response = chat_model.invoke(prompt)
@@ -129,9 +134,6 @@ def remove_comments_in_json(string):
         if match is not None:
             lines[i] = match.group(1) + match.group(2) + match.group(3)
     return "\n".join(lines)
-
-
-
 
 
 def function_calls_to_str(function_calls: List[Tuple[str, Any]]) -> str:
