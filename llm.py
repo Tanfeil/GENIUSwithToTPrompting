@@ -170,7 +170,7 @@ def remove_final_comma_in_json(string):
     :param string:
     :return:
     """
-    pattern = r',\s*}\s*$'
+    pattern = r',\s*}\s*'
     return re.sub(pattern, "\n}", string)
 
 
