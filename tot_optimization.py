@@ -74,6 +74,27 @@ class Configuration:
     def __eq__(self, other: Configuration) -> bool:
         return self.to_dict() == other.to_dict()
 
+    def __hash__(self):
+        # Convert lists to tuples for hashing, since lists are mutable and not hashable
+        return hash((
+            tuple(self.conv_layer_channels),
+            tuple(self.conv_layer_kernel_sizes),
+            self.conv_layer_batch_norm,
+            self.pooling_type,
+            self.pooling_size,
+            tuple(self.fc_layer_units),
+            self.learning_rate,
+            self.batch_size,
+            self.optimizer,
+            self.dropout_rate,
+            self.beta1,
+            self.beta2,
+            self.adamgrad,
+            self.momentum,
+            self.nesterov,
+            self.weight_decay
+        ))
+
     def create_optimizer(self, model: nn.Module) -> torch.optim.Optimizer:
         if self.optimizer == "adam":
             return optim.Adam(model.parameters(), lr=self.learning_rate, betas=(self.beta1, self.beta2),
