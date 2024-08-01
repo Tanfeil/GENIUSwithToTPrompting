@@ -2,27 +2,73 @@
 # given fidelity level
 from pathlib import Path
 
-from ConfigSpace import Configuration
-from training_multi_fidelities import train_with_fidelities, Fidelities
-from dataset.datasets import load_dataset
+import torch
+import torch.nn as nn
+from torch.utils.data import DataLoader, Subset
 
-def train_model(config: Configuration, fidelity: int) -> float:
+from dataset.datasets import load_dataset
+from tot_optimization import Configuration
+
+
+def train_model_with_fidelities(config: Configuration, fidelity: int, fidelity_type: str, epochs: int = None) -> float:
     """
     Trains a model using the given configuration and returns the performance of the model on the given fidelity level.
 
     Args:
         config: Configuration to use for training the model.
         fidelity: Fidelity level to evaluate the model on.
+        fidelity_type: Type of fidelity to use (epochs, dataset size).
+        epochs: Number of epochs to train the model for.
 
     Returns:
         Performance of the model on the given fidelity level.
     """
+    _, _, train_dataset, val_dataset, _ = load_dataset(Path('./data'), 'RetinaMNIST')
+
     # train the model using the given configuration
-    model = ...
-    dimensions, num_classes, train_dataset, val_dataset, test_dataset = load_dataset(Path('./data'), 'RetinaMNIST')
+    model = config.create_pytorch_model(input_size=(28, 28))
+    optimizer = config.create_optimizer(model)
 
-    fidelities = Fidelities(1.0, 1.0, 1.0)
-    performance = train_with_fidelities(model, train_dataset, val_dataset, fidelities)
+    if fidelity_type == "epochs":
+        return train_model(model, optimizer, train_dataset, val_dataset, epochs=fidelity)
+    elif fidelity_type == "dataset_size":
+        if epochs is None:
+            raise ValueError("Number of epochs must be provided when using dataset size fidelity.")
+        return train_model(model, optimizer, train_dataset, val_dataset, dataset_fraction=fidelity, epochs=epochs)
 
-    return performance
 
+def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fraction=1.0, batch_size=32):
+    """
+    Train the given model on the training dataset and evaluate it on the validation dataset.
+
+    Args:
+        model: PyTorch model to train.
+        train_dataset: Training dataset.
+        val_dataset: Validation dataset.
+        epochs: Number of epochs to train the model.
+        dataset_fraction: Fraction of the training dataset to use for training.
+        batch_size: Batch size for training.
+
+    Returns:
+        Accuracy of the model on the validation dataset.
+    """
+    # Create DataLoader for training and validation datasets
+    subset_size = int(len(train_dataset) * dataset_fraction)
+    train_subset = Subset(train_dataset, list(range(subset_size)))
+    train_loader = DataLoader(train_subset, batch_size=batch_size, shuffle=True)
+    val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False)
+
+    # Define loss function and optimizer
+    criterion = nn.CrossEntropyLoss()
+
+    # Training loop
+    # device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    device = torch.device('cpu')  # only cpu training is allowed
+    for epoch in range(epochs):
+        train_acc, train_loss = model.train_fn(optimizer, criterion, train_loader, device)
+        print(f'Epoch {epoch + 1}/{epochs}, Training Loss: {train_loss:.4f}, Training Accuracy: {train_acc:.2f}%')
+
+    # Validation
+    accuracy = model.eval_fn(val_loader, device)
+
+    return accuracy

@@ -12,7 +12,9 @@ from langchain_core.prompts import ChatPromptTemplate
 
 from llm import init_ollama, generate_chained_llm_response, generate_llm_response
 
+import torch
 import torch.nn as nn
+import torch.optim as optim
 
 class OperatorParser:
     def __init__(self, max_number_of_operators: int = 5):
@@ -130,6 +132,16 @@ class Configuration:
 
     def __eq__(self, other: Configuration) -> bool:
         return self.to_dict() == other.to_dict()
+
+    def create_optimizer(self, model: nn.Module) -> torch.optim.Optimizer:
+        if self.optimizer == "adam":
+            return optim.Adam(model.parameters(), lr=self.learning_rate, betas=(self.beta1, self.beta2), weight_decay=self.weight_decay, amsgrad=self.adamgrad)
+        elif self.optimizer == "adamw":
+            return optim.AdamW(model.parameters(), lr=self.learning_rate, betas=(self.beta1, self.beta2), weight_decay=self.weight_decay, amsgrad=self.adamgrad)
+        elif self.optimizer == "sgd":
+            return optim.SGD(model.parameters(), lr=self.learning_rate, momentum=self.momentum, nesterov=self.nesterov, weight_decay=self.weight_decay)
+        else:
+            raise ValueError(f"Invalid optimizer: {self.optimizer}")
 
     def create_pytorch_model(self, input_size=(28, 28)):
         layers = []
