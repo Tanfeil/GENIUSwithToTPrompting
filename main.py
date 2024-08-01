@@ -12,6 +12,7 @@ if __name__ == "__main__":
         prog='main',
         formatter_class=MetavarTypeHelpFormatter
     )
+    argparser.add_argument("--llm", type=str, default="mistral", help="Language model to use.")
     argparser.add_argument(
         "--temperature", type=float, default=None,
         help="Temperature value to control randomness in text generation. Lower values make the output more deterministic, while higher values increase diversity."
@@ -67,7 +68,9 @@ if __name__ == "__main__":
     )
     args = argparser.parse_args()
 
-    llm_params = {}
+    llm_params = {
+        "model": args.llm,
+    }
     if args.temperature is not None:
         llm_params["temperature"] = args.temperature
     if args.top_k is not None:
