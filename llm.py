@@ -72,15 +72,20 @@ def init_ollama(
 def generate_llm_response(prompt_inputs: List[Dict[str, str]], prompt_template: ChatPromptTemplate,
                           chat_model: ChatOllama, parser: JsonOutputParser = None, use_tqdm=True) -> List[str]:
     prompts = prompt_template.batch(prompt_inputs)
-    # responses = chat_model.batch(prompts)
     responses = []
     tq = tqdm if use_tqdm else lambda x: x
     for prompt in tq(prompts):
         response = chat_model.invoke(prompt)
-        responses.append(response)
-    if parser is not None:
-        responses = parser.batch(responses)
-    return [response.content for response in responses]
+        response = remove_comments_in_json(response.content)
+        response = lowercase_true_false(response)
+        response = remove_final_comma_in_json(response)
+        if parser is not None:
+            response = parser.invoke(response)
+            responses.append(response)
+        else:
+            responses.append(response)
+
+    return responses
 
 
 def generate_chained_llm_response(prompt_inputs: List[Dict[str, str]], prompt_template: ChatPromptTemplate,
