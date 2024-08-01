@@ -1,41 +1,11 @@
-import argparse
 import sys
 from argparse import ArgumentParser, MetavarTypeHelpFormatter
-
-from langchain_core.prompts import ChatPromptTemplate #requires python >=3.9
-
-from llm import init_ollama, generate_llm_response
-from training.retina_mnist_training import train_model_with_fidelities
-from tot_optimization import ToTOptimizer
 
 from prompts import generation_prompt_template1, generation_prompt_template2, modification_prompt_template_restricted, \
     modification_prompt_template_unrestricted, modification_prompt_template_operators, evaluation_prompt_unrestricted, \
     evaluation_prompt_restricted, continuous_evaluation_prompt_restricted, continuous_evaluation_prompt_unrestricted
-
-
-def example_use_llm():
-    """
-    This is an example of how to use the ollama llm with a chat template.
-    """
-    # define a prompt template
-    prompt_template = ChatPromptTemplate.from_messages([
-        ("system", "You are a helpful assistant"),
-        ("user", "tell me a joke about {topic}")
-    ])
-
-    # initialize the llm
-    llm = init_ollama()
-
-    # define the prompt inputs
-    prompt_inputs = [
-        {"topic": "chickens"},
-        {"topic": "penguins"},
-    ]
-
-    # generate responses
-    responses = generate_llm_response(prompt_inputs, prompt_template, llm)
-    print(responses)
-
+from tot_optimization import ToTOptimizer
+from training.retina_mnist_training import train_model_with_fidelities
 
 if __name__ == "__main__":
     argparser = ArgumentParser(
@@ -63,20 +33,20 @@ if __name__ == "__main__":
         help="Number of tokens the model should generate."
     )
     argparser.add_argument(
-        "--generation_prompt", type=str, required=True, choices=["specific_persona", "general_persona"],
+        "--generation_prompt", type=str, choices=["specific_persona", "general_persona"],
         default="general_persona", help="Input prompt that defines the starting text for generation."
     )
     argparser.add_argument(
-        "--initial_evaluation_prompt", type=str, required=True, choices=["restricted", "unrestricted"],
+        "--initial_evaluation_prompt", type=str, choices=["restricted", "unrestricted"],
         default="unrestricted", help="Prompt for the initial evaluation of the generated texts."
     )
     argparser.add_argument(
-        "--modification_prompt", type=str, required=True,
+        "--modification_prompt", type=str,
         choices=["restricted", "unrestricted", "operator_modifications"], default="unrestricted",
         help="Prompt that encourages modifications to the initially generated texts."
     )
     argparser.add_argument(
-        "--continous_evaluation_prompt", type=str, required=True, default="unrestricted",
+        "--continous_evaluation_prompt", type=str, default="unrestricted",
         help="Prompt for continuous evaluation of the modified texts.", choices=["restricted", "unrestricted"]
     )
     argparser.add_argument(

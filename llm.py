@@ -2,14 +2,51 @@
 # instructions for the setup can be found in the readme
 import json
 import re
-from typing import List, Dict
+from typing import List, Dict, Tuple, Any
+import ast
 
 from langchain_community.chat_models.ollama import ChatOllama
 from langchain_core.output_parsers.json import JsonOutputParser
 from langchain_core.output_parsers.list import NumberedListOutputParser
 from langchain_core.prompts import ChatPromptTemplate
-from tot_optimization import OperatorParser, function_calls_to_str
 
+class OperatorParser:
+    def __init__(self, max_number_of_operators: int = 5):
+        self.numbered_list_parser = NumberedListOutputParser()
+        self.max_number_of_operators = max_number_of_operators
+
+    def invoke(self, response) -> List[Tuple[str, List[Any], Dict[str, Any]]]:
+        """
+        Extracts the function calls from the response which is expected in the form of a numbered list with the function calls at the end seperated by a hypen -.
+        """
+        items = self.numbered_list_parser.invoke(response)[-self.max_number_of_operators:]
+
+        function_calls = []
+
+        for item in items:
+            try:
+                # extract function call from item
+                match = re.search(r'- (.+)', item)
+
+                if match:
+                    func_call = match.group(1)
+                    function_call = ast.parse(func_call)
+                    func_name = function_call.body[0].value.func.id
+                    raw_args = [arg for arg in function_call.body[0].value.args]
+                    args = []
+                    for arg in raw_args:
+                        if isinstance(arg, ast.Constant):
+                            args.append(arg.value)
+                        elif isinstance(arg, ast.List):
+                            args.append([elt.value for elt in arg.elts])
+                        elif isinstance(arg, ast.Dict):
+                            args.append({key.value: value.value for key, value in zip(arg.keys, arg.values)})
+                    kwargs = {kw.arg: kw.value for kw in function_call.body[0].value.keywords}
+
+                    function_calls.append((func_name, (args, kwargs)))
+            except AttributeError:
+                continue
+        return function_calls
 
 def init_ollama(
         model: str = "mistral",
@@ -92,3 +129,33 @@ def remove_comments_in_json(string):
         if match is not None:
             lines[i] = match.group(1) + match.group(2) + match.group(3)
     return "\n".join(lines)
+
+
+
+
+
+def function_calls_to_str(function_calls: List[Tuple[str, Any]]) -> str:
+    """
+    Converts the function calls to a string representation.
+    """
+    return "\n".join(
+        [f"{i + 1}. {func_name}({format_args(args)}{format_kwargs(kwargs)})" for i, (func_name, (args, kwargs)) in
+         enumerate(function_calls)])
+
+
+def format_args(args: List[Any]) -> str:
+    """
+    Formats the arguments to a string.
+    """
+    if not args:
+        return ""
+    return ", ".join([str(arg) for arg in args])
+
+
+def format_kwargs(kwargs: Dict[str, Any]) -> str:
+    """
+    Formats the keyword arguments to a string.
+    """
+    if not kwargs:
+        return ""
+    return ", ".join([f"{key}={value}" for key, value in kwargs.items()])

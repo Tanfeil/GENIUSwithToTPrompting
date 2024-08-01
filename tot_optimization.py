@@ -1,85 +1,16 @@
 from __future__ import annotations
 
-import ast
 import json
-import re
 from typing import Dict, Any, List, Tuple, Callable
-
-import wandb
-from langchain_core.output_parsers import JsonOutputParser
-from langchain_core.output_parsers.list import NumberedListOutputParser
-from langchain_core.prompts import ChatPromptTemplate
-
-from llm import init_ollama, generate_chained_llm_response, generate_llm_response
 
 import torch
 import torch.nn as nn
 import torch.optim as optim
+from langchain_core.output_parsers import JsonOutputParser
+from langchain_core.prompts import ChatPromptTemplate
 
-class OperatorParser:
-    def __init__(self, max_number_of_operators: int = 5):
-        self.numbered_list_parser = NumberedListOutputParser()
-        self.max_number_of_operators = max_number_of_operators
-
-    def invoke(self, response) -> List[Tuple[str, List[Any], Dict[str, Any]]]:
-        """
-        Extracts the function calls from the response which is expected in the form of a numbered list with the function calls at the end seperated by a hypen -.
-        """
-        items = self.numbered_list_parser.invoke(response)[-self.max_number_of_operators:]
-
-        function_calls = []
-
-        for item in items:
-            try:
-                # extract function call from item
-                match = re.search(r'- (.+)', item)
-
-                if match:
-                    func_call = match.group(1)
-                    function_call = ast.parse(func_call)
-                    func_name = function_call.body[0].value.func.id
-                    raw_args = [arg for arg in function_call.body[0].value.args]
-                    args = []
-                    for arg in raw_args:
-                        if isinstance(arg, ast.Constant):
-                            args.append(arg.value)
-                        elif isinstance(arg, ast.List):
-                            args.append([elt.value for elt in arg.elts])
-                        elif isinstance(arg, ast.Dict):
-                            args.append({key.value: value.value for key, value in zip(arg.keys, arg.values)})
-                    kwargs = {kw.arg: kw.value for kw in function_call.body[0].value.keywords}
-
-                    function_calls.append((func_name, (args, kwargs)))
-            except AttributeError:
-                continue
-        return function_calls
-
-
-def function_calls_to_str(function_calls: List[Tuple[str, Any]]) -> str:
-    """
-    Converts the function calls to a string representation.
-    """
-    return "\n".join(
-        [f"{i + 1}. {func_name}({format_args(args)}{format_kwargs(kwargs)})" for i, (func_name, (args, kwargs)) in
-         enumerate(function_calls)])
-
-
-def format_args(args: List[Any]) -> str:
-    """
-    Formats the arguments to a string.
-    """
-    if not args:
-        return ""
-    return ", ".join([str(arg) for arg in args])
-
-
-def format_kwargs(kwargs: Dict[str, Any]) -> str:
-    """
-    Formats the keyword arguments to a string.
-    """
-    if not kwargs:
-        return ""
-    return ", ".join([f"{key}={value}" for key, value in kwargs.items()])
+import wandb
+from llm import init_ollama, generate_chained_llm_response, generate_llm_response, OperatorParser
 
 
 class Configuration:
@@ -144,11 +75,14 @@ class Configuration:
 
     def create_optimizer(self, model: nn.Module) -> torch.optim.Optimizer:
         if self.optimizer == "adam":
-            return optim.Adam(model.parameters(), lr=self.learning_rate, betas=(self.beta1, self.beta2), weight_decay=self.weight_decay, amsgrad=self.adamgrad)
+            return optim.Adam(model.parameters(), lr=self.learning_rate, betas=(self.beta1, self.beta2),
+                              weight_decay=self.weight_decay, amsgrad=self.adamgrad)
         elif self.optimizer == "adamw":
-            return optim.AdamW(model.parameters(), lr=self.learning_rate, betas=(self.beta1, self.beta2), weight_decay=self.weight_decay, amsgrad=self.adamgrad)
+            return optim.AdamW(model.parameters(), lr=self.learning_rate, betas=(self.beta1, self.beta2),
+                               weight_decay=self.weight_decay, amsgrad=self.adamgrad)
         elif self.optimizer == "sgd":
-            return optim.SGD(model.parameters(), lr=self.learning_rate, momentum=self.momentum, nesterov=self.nesterov, weight_decay=self.weight_decay)
+            return optim.SGD(model.parameters(), lr=self.learning_rate, momentum=self.momentum, nesterov=self.nesterov,
+                             weight_decay=self.weight_decay)
         else:
             raise ValueError(f"Invalid optimizer: {self.optimizer}")
 
@@ -416,8 +350,6 @@ class ToTOptimizer:
         # initialize wandb
         wandb.init(project="tot-optimization")
 
-        raise NotImplementedError
-
     @staticmethod
     def create_candidate_from_dict(candidate_dict: Dict[str, Any]) -> Configuration:
         return Configuration(candidate_dict)
@@ -513,7 +445,7 @@ class ToTOptimizer:
 
     @staticmethod
     def apply_operators(modifications: List[Tuple[str, List[Any], Dict[str, Any]]], candidate: Configuration) -> \
-    List[Configuration]:
+            List[Configuration]:
         """
         Applies the operators to the candidate configuration to generate the modified configurations.
 
