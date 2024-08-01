@@ -70,16 +70,22 @@ def init_ollama(
 
 
 def generate_llm_response(prompt_inputs: List[Dict[str, str]], prompt_template: ChatPromptTemplate,
-                          chat_model: ChatOllama, parser: JsonOutputParser = None) -> List[str]:
+                          chat_model: ChatOllama, parser: JsonOutputParser = None, use_tqdm=True) -> List[str]:
     prompts = prompt_template.batch(prompt_inputs)
-    responses = chat_model.batch(prompts)
+    # responses = chat_model.batch(prompts)
+    responses = []
+    tq = tqdm if use_tqdm else lambda x: x
+    for prompt in tq(prompts):
+        response = chat_model.invoke(prompt)
+        responses.append(response)
     if parser is not None:
         responses = parser.batch(responses)
     return [response.content for response in responses]
 
 
 def generate_chained_llm_response(prompt_inputs: List[Dict[str, str]], prompt_template: ChatPromptTemplate,
-                                  chat_model: ChatOllama, parser: JsonOutputParser | OperatorParser, use_tqdm=True) -> List[
+                                  chat_model: ChatOllama, parser: JsonOutputParser | OperatorParser, use_tqdm=True) -> \
+List[
     dict]:
     """
     Generates the responses where the previous responses are inputted to the next prompt as "history" field.
@@ -101,6 +107,7 @@ def generate_chained_llm_response(prompt_inputs: List[Dict[str, str]], prompt_te
         # either parse the response directly or try to remove comments from the json block
         if isinstance(parser, JsonOutputParser):
             response = remove_comments_in_json(response.content)
+            response = lowercase_true_false(response)
             response = parser.invoke(response)
             history += json.dumps(response) + "\n\n"
         else:
@@ -134,6 +141,13 @@ def remove_comments_in_json(string):
         if match is not None:
             lines[i] = match.group(1) + match.group(2) + match.group(3)
     return "\n".join(lines)
+
+
+def lowercase_true_false(string: str) -> str:
+    """
+    Lowercases the "true" and "false" strings in the JSON.
+    """
+    return string.replace("True", "true").replace("False", "false")
 
 
 def function_calls_to_str(function_calls: List[Tuple[str, Any]]) -> str:
