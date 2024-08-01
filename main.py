@@ -8,6 +8,9 @@ from llm import init_ollama, generate_llm_response
 from retina_mnist_training import train_model
 from tot_optimization import ToTOptimizer
 
+from prompts import generation_prompt_template1, generation_prompt_template2, modification_prompt_template_restricted, \
+    modification_prompt_template_unrestricted, modification_prompt_template_operators
+
 
 def example_use_llm():
     """
@@ -105,9 +108,23 @@ if __name__ == "__main__":
         llm_params["num_predict"] = args.num_predict
 
     # initialize the prompt templates
-    generation_prompt_template = ...
-    initial_evaluation_prompt_template = ...
-    modification_prompt_template = ...
+    if args.generation_prompt == "specific_persona":
+        generation_prompt_template = generation_prompt_template1
+    else:
+        generation_prompt_template = generation_prompt_template2
+
+    if args.initial_evaluation_prompt == "restricted":
+        initial_evaluation_prompt_template = evaluation_prompt_restricted
+    else:
+        initial_evaluation_prompt_template = evaluation_prompt_unrestricted
+
+    if args.modification_prompt == "restricted":
+        modification_prompt_template = modification_prompt_template_restricted
+    elif args.modification_prompt == "unrestricted":
+        modification_prompt_template = modification_prompt_template_unrestricted
+    elif args.modification_prompt == "operator_modifications":
+        modification_prompt_template = modification_prompt_template_operators
+
     continous_evaluation_prompt_template = ...
 
     optional_args = {}
@@ -122,7 +139,9 @@ if __name__ == "__main__":
         llm_params=llm_params,
         generation_prompt_template=generation_prompt_template,
         initial_evaluation_prompt_template=initial_evaluation_prompt_template,
+        initial_evaluation_prompt_type=args.initial_evaluation_prompt,
         modification_prompt_template=modification_prompt_template,
+        modification_prompt_type="change_operators" if args.modification_prompt == "operator_modifications" else "full_config",
         continous_evaluation_prompt_template=continous_evaluation_prompt_template,
         problem=train_model,
         **optional_args
