@@ -474,7 +474,7 @@ class ToTOptimizer:
             if self.modification_prompt_type == "full_config":
                 modified_candidates = [self.create_candidate_from_dict(modification) for modification in modifications]
             elif self.modification_prompt_type == "change_operators":
-                modified_candidates = self.apply_operators(modifications, candidate)
+                modified_candidates = ToTOptimizer.apply_operators(modifications, candidate)
 
             generated_modified_configurations += modified_candidates
 
@@ -484,8 +484,9 @@ class ToTOptimizer:
 
         return generated_modified_configurations
 
-    def apply_operators(self, modifications: List[Tuple[str, List[Any], Dict[str, Any]]], candidate: Configuration) -> \
-    List[Configuration]:
+    @staticmethod
+    def apply_operators(modifications: List[Tuple[str, List[Any], Dict[str, Any]]], candidate: Configuration) -> \
+            List[Configuration]:
         """
         Applies the operators to the candidate configuration to generate the modified configurations.
 
@@ -496,7 +497,10 @@ class ToTOptimizer:
         Returns:
             List of modified configurations.
         """
-
+        modified_configurations = []
+        for modification in modifications:
+            modified_configurations.append(Configuration.apply_change_operators(candidate, modification))
+        return modified_configurations
 
     def predict_performance_for_candidates(self, candidates: List[Configuration]) -> List[float]:
         """
