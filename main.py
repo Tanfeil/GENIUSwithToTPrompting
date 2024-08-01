@@ -9,7 +9,8 @@ from retina_mnist_training import train_model
 from tot_optimization import ToTOptimizer
 
 from prompts import generation_prompt_template1, generation_prompt_template2, modification_prompt_template_restricted, \
-    modification_prompt_template_unrestricted, modification_prompt_template_operators
+    modification_prompt_template_unrestricted, modification_prompt_template_operators, evaluation_prompt_unrestricted, \
+    evaluation_prompt_restricted
 
 
 def example_use_llm():
