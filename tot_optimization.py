@@ -113,7 +113,7 @@ class Configuration:
             "learning_rate": self.learning_rate,
             "batch_size": self.batch_size,
             "optimizer": self.optimizer,
-            "droput_rate": self.dropout_rate,
+            "dropout_rate": self.dropout_rate,
             "beta1": self.beta1,
             "beta2": self.beta2,
             "adamgrad": self.adamgrad,
