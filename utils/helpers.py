@@ -1,13 +1,14 @@
 """
-This module provides utility functions for formatting and converting function call information and performance metrics 
-into string representations. These utilities can be used to enhance the readability of function call logs and performance 
-reports.
+This module provides utility functions for formatting, converting, and processing function call information, performance metrics,
+and JSON data. These utilities are designed to enhance the readability and usability of function call logs, performance reports,
+and JSON data handling.
 
 Functions:
-- `function_calls_to_str`: Converts a list of function calls to a formatted string.
-- `format_args`: Formats a list of positional arguments into a string.
-- `format_kwargs`: Formats a dictionary of keyword arguments into a string.
-- `performances_to_str`: Converts a list of performance metrics to a formatted string.
+- `function_calls_to_str`: Converts a list of function calls to a formatted string representation.
+- `format_args`: Formats a list of positional arguments into a comma-separated string.
+- `format_kwargs`: Formats a dictionary of keyword arguments into a comma-separated string.
+- `performances_to_str`: Converts a list of performance metrics and their associated fidelity values to a formatted string.
+- `remove_comments_in_json`: Removes comments from a JSON string to ensure it is valid JSON.
 
 Imports:
 - `List`, `Tuple`, `Any`, `Dict` from `typing` for type annotations.
@@ -15,6 +16,7 @@ Imports:
 
 from __future__ import annotations
 
+import re
 from typing import List, Tuple, Any, Dict
 
 
@@ -94,3 +96,38 @@ def performances_to_str(performances: List[Tuple[float, int]], fidelity_type) ->
         [f"Accuracy {performance} at fidelity: {fidelity} {fidelity_type}" 
          for performance, fidelity in performances]
     )
+
+
+def remove_comments_in_json(string: str) -> str:
+    """
+    Removes comments from a JSON string. JSON does not support comments, so this function removes them to make the string valid JSON.
+
+    Args:
+        string (str): The JSON string containing comments.
+
+    Returns:
+        str: The JSON string with comments removed.
+
+    Example:
+    Input:
+    ```json
+    {
+        "Another key": 3, // this is a comment
+        "Overall": 2
+    }
+    ```
+    Output:
+    ```json
+    {
+        "Another key": 3,
+        "Overall": 2
+    }
+    ```
+    """
+    lines = string.split("\n")
+    pattern = r'(\s*".*?":\s*?)(.*)(\s*?)(//.*)'
+    for i in range(len(lines)):
+        match = re.match(pattern, lines[i])
+        if match is not None:
+            lines[i] = match.group(1) + match.group(2) + match.group(3)
+    return "\n".join(lines)
