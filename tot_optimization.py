@@ -180,6 +180,7 @@ class Configuration:
         model = nn.Sequential(*layers)
         return model
 
+
     def change_number_of_filters(self, new_filter_sizes: List[int],
                                  **kwargs):  # kwargs to allow for additional arguments that are just ignored for stability
         # check if the number of filters is the same (otherwise the number of kernel sizes would not match anymore)
@@ -256,7 +257,7 @@ class Configuration:
             getattr(new_config, operator)(*args, **kwargs)
         return new_config
 
-
+      
 class Evaluation:
     def __init__(self, eval_dict: dict, weights=None):
         self.performance_potential = eval_dict.get("performance_potential", 0.0)
@@ -351,6 +352,7 @@ class ToTOptimizer:
             modification_prompt_type: str,
             continous_evaluation_prompt_template: ChatPromptTemplate,
             initial_evaluation_prompt_type: str,
+            continous_evaluation_prompt_type: str,
             problem: Callable[[Configuration, int], float],
             fidelity_type: str = "epochs",
             fidelity_levels: Tuple[int] | List[int] = (2, 5, 10, 20),
@@ -366,6 +368,7 @@ class ToTOptimizer:
             modification_prompt_type: Type of the modification prompt (either 'full_config' or 'change_operators')
             continous_evaluation_prompt_template: ChatPromptTemplate that is used to evaluate the candidates at different fidelity levels
             initial_evaluation_prompt_type: Type of evaluation prompt to use for the optimization (either "restricted" or "unrestricted").
+            continous_evaluation_prompt_type: Type of evaluation prompt to use for the optimization (either "restricted" or "unrestricted").
             problem: Function that takes a configuration and a fidelity level and returns the performance of the configuration on the problem.
             fidelity_type: The type of fidelity to use for the optimization.
             fidelity_levels: List of integers representing the budget at each fidelity level.
@@ -383,10 +386,12 @@ class ToTOptimizer:
         self.initial_evaluation_prompt_type = initial_evaluation_prompt_type
         self.generation_prompt_template = generation_prompt_template
         self.initial_evaluation_prompt_template = initial_evaluation_prompt_template
+        self.continous_evaluation_prompt_type = continous_evaluation_prompt_type
         self.modification_prompt_template = modification_prompt_template
         self.modification_prompt_type = modification_prompt_type
         self.continous_evaluation_prompt_template = continous_evaluation_prompt_template
         self.problem = problem
+        self.best_configuration = None
 
         # initialize the LLM model
         self.llm = init_ollama(**llm_params)
@@ -449,17 +454,10 @@ class ToTOptimizer:
         number_of_modifications_per_candidate = candidates_to_generate // len(candidates)
         generated_modified_configurations = []
         for candidate in candidates:
-            # produce a trace string from the candidate including its parent configurations and performance
-            history = []
-            current_candidate = candidate
-            while current_candidate is not None:
-                history.append((current_candidate, self.history[current_candidate].performances))
-                current_candidate = self.history[current_candidate].parent
+            history = self.collect_history_for_candidate(candidate)
 
-            # build the string representation of the trace from oldest to newest
-            trace = "\n".join(
-                [f"{candidate}\n Performances: {performances_to_str(performances, self.fidelity_type)}" for
-                 candidate, performances in history[::-1]])
+            trace = self.build_trace_string_from_history(history)
+
             for _ in range(number_of_modifications_per_candidate):
                 inputs.append({"trace": trace})
 
@@ -484,6 +482,22 @@ class ToTOptimizer:
 
         return generated_modified_configurations
 
+    def build_trace_string_from_history(self, history):
+        # build the string representation of the trace from oldest to newest
+        trace = "\n".join(
+            [f"{candidate}\n Performances: {performances_to_str(performances, self.fidelity_type)}" for
+             candidate, performances in history[::-1]])
+        return trace
+
+    def collect_history_for_candidate(self, candidate):
+        # produce a trace string from the candidate including its parent configurations and performance
+        history = []
+        current_candidate = candidate
+        while current_candidate is not None:
+            history.append((current_candidate, self.history[current_candidate].performances))
+            current_candidate = self.history[current_candidate].parent
+        return history
+
     @staticmethod
     def apply_operators(modifications: List[Tuple[str, List[Any], Dict[str, Any]]], candidate: Configuration) -> \
             List[Configuration]:
@@ -504,34 +518,78 @@ class ToTOptimizer:
 
     def predict_performance_for_candidates(self, candidates: List[Configuration]) -> List[float]:
         """
-               Evaluates the candidates by calling the LLM to predict the performance of the given candidates.
+        Evaluates the candidates by calling the LLM to predict the performance of the given candidates.
+
+        Args:
+            candidates: List of configurations to evaluate.
+
+        Returns:
+            List of predicted performance metrics for the given candidates.
+        """
+        inputs = [{"candidate": str(candidate)} for candidate in candidates]
+        predicted_performances = self.predict_performance(inputs, self.initial_evaluation_prompt_template,
+                                                          evaluation_type=self.initial_evaluation_prompt_type)
+
+        self.add_performance_predictions_to_history(candidates, predicted_performances)
+
+        return predicted_performances
+
+    def predict_performance(self, inputs: List[Dict[str, str]], prompt_template: ChatPromptTemplate,
+                            evaluation_type: str) -> List[float]:
+        """
+               Evaluates the candidates by calling the LLM to predict the performance for the given inputs.
 
                Args:
-                   candidates: List of configurations to evaluate.
+                   inputs: List of inputs for the LLM.
 
                Returns:
-                   List of predicted performance metrics for the given candidates.
+                   List of predicted performance metrics for the given inputs.
                """
         # Evaluate candidates using the LLM
         parser = JsonOutputParser()
         evaluations = generate_llm_response(
-            [{"candidate": str(candidate)} for candidate in candidates],
-            self.initial_evaluation_prompt_template,
+            inputs,
+            prompt_template,
             self.llm,
             parser=parser
         )
 
-        if self.initial_evaluation_prompt_type == "unrestricted":
+        if evaluation_type == "unrestricted":
             evaluations = [Evaluation(e, weights={"performance_potential": 1.0}) for e in evaluations]
         else:
             evaluations = [Evaluation(e) for e in evaluations]
         predicted_performances = [e.performance() for e in evaluations]
 
+        return predicted_performances
+
+    def add_performance_predictions_to_history(self, candidates, predicted_performances):
         # Add performance predictions to the history
         for candidate, performance_prediction in zip(candidates, predicted_performances):
             if candidate not in self.history:
                 self.history[candidate] = []
             self.history[candidate].append(performance_prediction)
+
+    def predict_performance_for_candidates_with_history(self, candidates: List[Configuration]) -> List[float]:
+        """
+        Evaluates the candidates by calling the LLM to predict the performance of the given candidates.
+
+        Args:
+            candidates: List of configurations to evaluate.
+
+        Returns:
+            List of predicted performance metrics for the given candidates.
+        """
+        # build the inputs by generating a history for each candidate and its performance
+        inputs = []
+        for candidate in candidates:
+            history = self.collect_history_for_candidate(candidate)
+            trace = self.build_trace_string_from_history(history)
+            inputs.append({"trace": trace, "candidate": str(candidate)})
+
+        predicted_performances = self.predict_performance(inputs, self.continous_evaluation_prompt_template,
+                                                          evaluation_type=self.continous_evaluation_prompt_type)
+
+        self.add_performance_predictions_to_history(candidates, predicted_performances)
 
         return predicted_performances
 
@@ -578,7 +636,7 @@ class ToTOptimizer:
             candidate_configurations = self.generate_modifications_for_candidates(population, candidates_to_generate)
 
             # evaluate and rank the candidates using the LLM model/BO
-            predicted_performances = self.predict_performance_for_candidates(candidate_configurations)
+            predicted_performances = self.predict_performance_for_candidates_with_history(candidate_configurations)
 
             # filter out the candidates and train the model on the remaining candidates using the next fidelity
             sorted_candidates = sorted(zip(candidate_configurations, predicted_performances), key=lambda x: x[1])

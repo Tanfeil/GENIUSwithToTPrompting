@@ -9,7 +9,8 @@ from retina_mnist_training import train_model
 from tot_optimization import ToTOptimizer
 
 from prompts import generation_prompt_template1, generation_prompt_template2, modification_prompt_template_restricted, \
-    modification_prompt_template_unrestricted, modification_prompt_template_operators
+    modification_prompt_template_unrestricted, modification_prompt_template_operators, evaluation_prompt_unrestricted, \
+    evaluation_prompt_restricted, continuous_evaluation_prompt_restricted, continuous_evaluation_prompt_unrestricted
 
 
 def example_use_llm():
@@ -62,23 +63,24 @@ if __name__ == "__main__":
         help="Number of tokens the model should generate."
     )
     argparser.add_argument(
-        "--generation_prompt", type=str, required=True,
-        help="Input prompt that defines the starting text for generation."
+        "-g", "--generation_prompt", type=str, required=True, choices=["specific_persona", "general_persona"],
+        default="general_persona", help="Input prompt that defines the starting text for generation."
     )
     argparser.add_argument(
-        "--initial_evaluation_prompt", type=str, required=True,
-        help="Prompt for the initial evaluation of the generated texts."
+        "-i", "--initial_evaluation_prompt", type=str, required=True, choices=["restricted", "unrestricted"],
+        default="unrestricted", help="Prompt for the initial evaluation of the generated texts."
     )
     argparser.add_argument(
-        "--modification_prompt", type=str, required=True,
+        "-m", "--modification_prompt", type=str, required=True,
+        choices=["restricted", "unrestricted", "operator_modifications"], default="unrestricted",
         help="Prompt that encourages modifications to the initially generated texts."
     )
     argparser.add_argument(
-        "--continous_evaluation_prompt", type=str, required=True,
-        help="Prompt for continuous evaluation of the modified texts."
+        "-c", "--continous_evaluation_prompt", type=str, required=True, default="unrestricted",
+        help="Prompt for continuous evaluation of the modified texts.", choices=["restricted", "unrestricted"]
     )
     argparser.add_argument(
-        "--fidelity_type", type=str, default="epochs",
+        "-f", --fidelity_type", type=str, default="epochs", choices=["epochs", "batch_size", "dataset_size"],
         help="Type of fidelity evaluation, e.g., 'epochs' for the number of training runs."
     )
     argparser.add_argument(
@@ -124,8 +126,13 @@ if __name__ == "__main__":
         modification_prompt_template = modification_prompt_template_unrestricted
     elif args.modification_prompt == "operator_modifications":
         modification_prompt_template = modification_prompt_template_operators
+    else:
+        sys.exit("Invalid modification prompt type")
 
-    continous_evaluation_prompt_template = ...
+    if args.continous_evaluation_prompt == "restricted":
+        continous_evaluation_prompt_template = continuous_evaluation_prompt_restricted
+    else:
+        continous_evaluation_prompt_template = continuous_evaluation_prompt_unrestricted
 
     optional_args = {}
     if args.fidelity_levels is not None:
@@ -143,6 +150,7 @@ if __name__ == "__main__":
         modification_prompt_template=modification_prompt_template,
         modification_prompt_type="change_operators" if args.modification_prompt == "operator_modifications" else "full_config",
         continous_evaluation_prompt_template=continous_evaluation_prompt_template,
+        continous_evaluation_prompt_type=args.continous_evaluation_prompt,
         problem=train_model,
         **optional_args
     )
