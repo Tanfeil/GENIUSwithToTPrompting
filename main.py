@@ -76,7 +76,7 @@ if __name__ == "__main__":
         help="Prompt that encourages modifications to the initially generated texts."
     )
     argparser.add_argument(
-        "--continous_evaluation_prompt", type=str, required=True, default="unrestricted",
+        "-c", "--continous_evaluation_prompt", type=str, required=True, default="unrestricted",
         help="Prompt for continuous evaluation of the modified texts.", choices=["restricted", "unrestricted"]
     )
     argparser.add_argument(
