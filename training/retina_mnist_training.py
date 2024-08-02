@@ -10,28 +10,29 @@ from dataset.datasets import load_dataset
 from utils.configurations import Configuration
 
 
-def train_model_with_fidelities(config: Configuration, fidelity: int, fidelity_type: str, epochs: int = None) -> float:
+def train_model_with_fidelities(config: Configuration, fidelity: float, fidelity_type: str, epochs: int = None) -> float:
     """
     Trains a model using the given configuration and returns the performance of the model on the given fidelity level.
-
     Args:
         config: Configuration to use for training the model.
-        fidelity: Fidelity level to evaluate the model on.
-        fidelity_type: Type of fidelity to use (epochs, dataset size).
+        fidelity: Fidelity level to evaluate the model on. For fidelity_type epochs needs to be a whole number. For dataset_size a float dataset_fraction between 0.0 (even if that doesn't make sense) and 1.0
+        fidelity_type: Type of fidelity to use (epochs, dataset_size).
         epochs: Number of epochs to train the model for.
-
     Returns:
         Performance of the model on the given fidelity level.
     """
-    _, _, train_dataset, val_dataset, _ = load_dataset(Path('./data'), 'retinamnist')
-
+    _, _, train_dataset, val_dataset, _ = load_dataset(Path('./data'), 'RetinaMNIST')
     # train the model using the given configuration
     model = config.create_pytorch_model(input_size=(28, 28))
     optimizer = config.create_optimizer(model)
 
     if fidelity_type == "epochs":
+        if not fidelity.is_integer():
+           raise ValueError("Epochs needs to be a whole number.")
         return train_model(model, optimizer, train_dataset, val_dataset, epochs=fidelity)
     elif fidelity_type == "dataset_size":
+        if not 0.0 <= fidelity <= 1.0:
+            raise ValueError("dataset_fraction needs to be between 0.0 and 1.0")
         if epochs is None:
             raise ValueError("Number of epochs must be provided when using dataset size fidelity.")
         return train_model(model, optimizer, train_dataset, val_dataset, dataset_fraction=fidelity, epochs=epochs)

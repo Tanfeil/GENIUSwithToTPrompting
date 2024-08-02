@@ -37,7 +37,6 @@ class Configuration:
         conv_layer_kernel_sizes (List[int]): Kernel sizes for each convolutional layer.
         conv_layer_batch_norm (bool): Whether to use batch normalization in convolutional layers.
         pooling_type (str): Type of pooling ('max' or 'avg').
-        pooling_size (int): Size of the pooling operation.
         fc_layer_units (List[int]): Number of units in each fully connected layer.
         learning_rate (float): Learning rate for the optimizer.
         batch_size (int): Batch size for training.
@@ -62,7 +61,6 @@ class Configuration:
         self.conv_layer_kernel_sizes = config_dict["conv_layer_kernel_sizes"]
         self.conv_layer_batch_norm = config_dict["conv_layer_batch_norm"]
         self.pooling_type = config_dict["pooling_type"]
-        self.pooling_size = config_dict["pooling_size"]
         self.fc_layer_units = config_dict["fc_layer_units"]
         self.learning_rate = config_dict["learning_rate"]
         self.batch_size = config_dict["batch_size"]
@@ -99,7 +97,6 @@ class Configuration:
             "conv_layer_kernel_sizes": self.conv_layer_kernel_sizes,
             "conv_layer_batch_norm": self.conv_layer_batch_norm,
             "pooling_type": self.pooling_type,
-            "pooling_size": self.pooling_size,
             "fc_layer_units": self.fc_layer_units,
             "learning_rate": self.learning_rate,
             "batch_size": self.batch_size,
@@ -204,7 +201,8 @@ class Configuration:
         layers = []
         input_channels = 3  # Assuming RGB images as input
 
-        current_height, current_width = input_size
+        # Calculate dimensions after convolutions and pooling
+        current_size = input_size[0]  # Assume square input for simplicity
 
         # Add convolutional layers
         for out_channels, kernel_size in zip(self.conv_layer_channels, self.conv_layer_kernel_sizes):
@@ -212,21 +210,26 @@ class Configuration:
             if self.conv_layer_batch_norm:
                 layers.append(nn.BatchNorm2d(out_channels))
             layers.append(nn.ReLU())
-            if self.pooling_type == "max":
-                layers.append(nn.MaxPool2d(self.pooling_size))
-                current_height = (current_height - self.pooling_size) // self.pooling_size + 1
-                current_width = (current_width - self.pooling_size) // self.pooling_size + 1
-            elif self.pooling_type == "avg":
-                layers.append(nn.AvgPool2d(self.pooling_size))
-                current_height = (current_height - self.pooling_size) // self.pooling_size + 1
-                current_width = (current_width - self.pooling_size) // self.pooling_size + 1
+            layers.append(nn.MaxPool2d(kernel_size=2, stride=2))
             input_channels = out_channels
+
+            # Update size after convolution and max pooling
+            current_size = (current_size - (kernel_size - 1)) // 2
+
+        # Add adaptive average pooling layer
+        if self.pooling_type == "avg":
+            layers.append(nn.AdaptiveAvgPool2d(1))
+            input_dim = input_channels
+        else:
+            # No adaptive pooling, calculate input_dim from current_size
+            input_dim = input_channels * current_size * current_size
+
+        print(input_dim)
 
         # Flatten layer
         layers.append(nn.Flatten())
 
         # Add fully connected layers
-        input_dim = input_channels * current_height * current_width
         for units in self.fc_layer_units:
             layers.append(nn.Linear(input_dim, units))
             layers.append(nn.Dropout(self.dropout_rate))
@@ -314,10 +317,10 @@ class Configuration:
         Args:
             **kwargs: Additional arguments (ignored).
         """
-        if self.pooling_type == "max":
+        if self.pooling_type == "none":
             self.pooling_type = "avg"
         elif self.pooling_type == "avg":
-            self.pooling_type = "max"
+            self.pooling_type = "none"
 
     def change_hidden_units(self, list_of_unit_numbers: List[int], **kwargs):
         """

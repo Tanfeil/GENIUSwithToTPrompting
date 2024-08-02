@@ -16,8 +16,8 @@ user_message1 = """You are an expert in the field of neural architecture search.
 The task is to classify images from the RetinaMNIST dataset which is a medical dataset of retinal images. The images are of the size 28x28 and there are 5 classes. 
 
 The architecture of the final model is as follows: 
-- first, we have convolutional layers with optional batch normalization and ReLU activation functions where you can specify the number of filters, kernel size and whether to use batch normalization or not.
-- then, you can choose to use max or average pooling with a specified pool size.
+- first, we have convolutional layers with optional batch normalization and ReLU activation functions where you can specify the number of filters, kernel size and whether to use batch normalization or not. After each convolutional layer, there is a max pooling layer with kernel size of 2 and stride of 2 (fixed, you can't change).
+- then, you can choose to use adaptive average pooling with pooling size of 1 or no pooling at all (none).
 - next, you can add fully connected layers with ReLU activation functions where you can specify the number of units (you don't need to add a final layer with 5 units as it will be added automatically).
 
 The hyperparameters that you can tune are:
@@ -33,7 +33,7 @@ You should output the configuration as a JSON code block that looks like this:
     "conv_layer_channels": [x, y, ...],// list of integers with at least two elements
     "conv_layer_kernel_sizes": [x, y, ...],// list of integers with the same length as conv_layer_channels
     "conv_layer_batch_norm": x, // bool 
-    "pooling_type": "max" or "average",
+    "pooling_type": "none" or "average",
     "pooling_size": x, // integer
     "fc_layer_units": [x, ...], // list of integers with at least one element
     "dropout_rate": x, // float
@@ -66,8 +66,8 @@ user_message2 = """Your task is to assist me in selecting the best configuration
 The task is to classify images from the RetinaMNIST dataset which is a medical dataset of retinal images. The images are of the size 28x28 and there are 5 classes. 
 
 The architecture of the final model is as follows: 
-- first, we have convolutional layers with optional batch normalization and ReLU activation functions where you can specify the number of filters, kernel size and whether to use batch normalization or not.
-- then, you can choose to use max or average pooling with a specified pool size.
+- first, we have convolutional layers with optional batch normalization and ReLU activation functions where you can specify the number of filters, kernel size and whether to use batch normalization or not. After each convolutional layer, there is a max pooling layer with kernel size of 2 and stride of 2 (fixed, you can't change).
+- then, you can choose to use adaptive average pooling with pooling size of 1 or no pooling at all (none).
 - next, you can add fully connected layers with ReLU activation functions where you can specify the number of units (you don't need to add a final layer with 5 units as it will be added automatically).
 
 The hyperparameters that you can tune are:
@@ -83,7 +83,7 @@ You should output the configuration as a JSON code block that looks like this:
     "conv_layer_channels": [x, y, ...],// list of integers with at least two elements
     "conv_layer_kernel_sizes": [x, y, ...],// list of integers with the same length as conv_layer_channels
     "conv_layer_batch_norm": x, // bool 
-    "pooling_type": "max" or "average",
+    "pooling_type": "none" or "average",
     "pooling_size": x, // integer
     "fc_layer_units": [x, ...], // list of integers with at least one element
     "dropout_rate": x, // float
