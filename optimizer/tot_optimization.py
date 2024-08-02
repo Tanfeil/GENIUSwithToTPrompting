@@ -305,7 +305,8 @@ class ToTOptimizer:
 
         return predicted_performances
 
-    def add_performance_predictions_to_history(self, candidates: List[Configuration], predicted_performances: List[float]):
+    def add_performance_predictions_to_history(self, candidates: List[Configuration],
+                                               predicted_performances: List[float]):
         """
         Adds performance predictions to the history.
 

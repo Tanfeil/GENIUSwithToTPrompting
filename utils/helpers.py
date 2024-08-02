@@ -38,7 +38,7 @@ def function_calls_to_str(function_calls: List[Tuple[str, Any]]) -> str:
         str: A string representation of the function calls, each formatted as "N. function_name(args, kwargs)".
     """
     return "\n".join(
-        [f"{i + 1}. {func_name}({format_args(args)}{format_kwargs(kwargs)})" 
+        [f"{i + 1}. {func_name}({format_args(args)}{format_kwargs(kwargs)})"
          for i, (func_name, (args, kwargs)) in enumerate(function_calls)]
     )
 
@@ -93,7 +93,7 @@ def performances_to_str(performances: List[Tuple[float, int]], fidelity_type) ->
         str: A string representation of the performances, each formatted as "Accuracy performance at fidelity: fidelity fidelity_type".
     """
     return "\n".join(
-        [f"Accuracy {performance} at fidelity: {fidelity} {fidelity_type}" 
+        [f"Accuracy {performance} at fidelity: {fidelity} {fidelity_type}"
          for performance, fidelity in performances]
     )
 

@@ -108,9 +108,9 @@ class Evaluation:
         """
         # Calculate the weighted sum
         weighted_sum = (
-            self.performance_potential * self.weights.get("performance_potential", 0.0) +
-            self.efficiency * self.weights.get("efficiency", 0.0) +
-            self.robustness * self.weights.get("robustness", 0.0)
+                self.performance_potential * self.weights.get("performance_potential", 0.0) +
+                self.efficiency * self.weights.get("efficiency", 0.0) +
+                self.robustness * self.weights.get("robustness", 0.0)
         )
         return weighted_sum
 

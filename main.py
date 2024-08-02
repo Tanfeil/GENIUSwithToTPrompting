@@ -18,17 +18,16 @@ Functions:
 import sys
 from argparse import ArgumentParser, MetavarTypeHelpFormatter
 
-from langchain_core.prompts import ChatPromptTemplate #requires python >=3.9
+from langchain_core.prompts import ChatPromptTemplate  # requires python >=3.9
 
 from llm import init_ollama, generate_llm_response
-from training.retina_mnist_training import train_model
 from optimizer.tot_optimization import ToTOptimizer
-
 from prompts.evaluation import evaluation_prompt_restricted, evaluation_prompt_unrestricted, \
     continuous_evaluation_prompt_restricted, continuous_evaluation_prompt_unrestricted
+from prompts.generation import generation_prompt_template1, generation_prompt_template2
 from prompts.modification import modification_prompt_template_restricted, modification_prompt_template_unrestricted, \
     modification_prompt_template_operators
-from prompts.generation import generation_prompt_template1, generation_prompt_template2
+from training.retina_mnist_training import train_model
 
 
 def example_use_llm():
