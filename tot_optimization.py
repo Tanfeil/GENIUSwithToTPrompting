@@ -92,6 +92,15 @@ class Configuration:
         self.batch_size = config_dict["batch_size"]
         self.optimizer = config_dict["optimizer"]
         self.dropout_rate = config_dict["dropout_rate"]
+
+        # initialize the optimizer specific parameters
+        self.beta1 = None
+        self.beta2 = None
+        self.adamgrad = None
+        self.momentum = None
+        self.nesterov = None
+
+        # set the optimizer specific parameters for the chosen optimizer
         if self.optimizer in ["adam", "adamw"]:
             self.beta1 = config_dict["beta1"]
             self.beta2 = config_dict["beta2"]
@@ -172,6 +181,83 @@ class Configuration:
         return model
 
 
+    def change_number_of_filters(self, new_filter_sizes: List[int],
+                                 **kwargs):  # kwargs to allow for additional arguments that are just ignored for stability
+        # check if the number of filters is the same (otherwise the number of kernel sizes would not match anymore)
+        if len(new_filter_sizes) != len(self.conv_layer_kernel_sizes):
+            return  # do nothing and ignore the change
+        self.conv_layer_channels = new_filter_sizes
+
+    def change_kernel_sizes(self, new_kernel_sizes: List[int], **kwargs):
+        # check if the number of kernel sizes is the same (otherwise the number of filters would not match anymore)
+        if len(new_kernel_sizes) != len(self.conv_layer_channels):
+            return
+        self.conv_layer_kernel_sizes = new_kernel_sizes
+
+    def add_conv_layer(self, number_of_filters: int, kernel_size: int, **kwargs):
+        self.conv_layer_channels.append(number_of_filters)
+        self.conv_layer_kernel_sizes.append(kernel_size)
+
+    def remove_conv_layer(self, index_of_layer_to_remove: int, **kwargs):
+        # check if the index is valid and ignore the change otherwise
+        if index_of_layer_to_remove >= len(self.conv_layer_channels):
+            return
+        self.conv_layer_channels.pop(index_of_layer_to_remove)
+        self.conv_layer_kernel_sizes.pop(index_of_layer_to_remove)
+
+    def remove_batch_normalization(self, **kwargs):
+        self.conv_layer_batch_norm = False
+
+    def add_batch_normalization(self, **kwargs):
+        self.conv_layer_batch_norm = True
+
+    def switch_pooling_type(self, **kwargs):
+        if self.pooling_type == "max":
+            self.pooling_type = "avg"
+        elif self.pooling_type == "avg":
+            self.pooling_type = "max"
+
+    def change_hidden_units(self, list_of_unit_numbers: List[int], **kwargs):
+        self.fc_layer_units = list_of_unit_numbers
+
+    def add_fully_conntected_layer(self, number_of_units: int, **kwargs):
+        self.fc_layer_units.append(number_of_units)
+
+    def remove_fully_connected_layer(self, index_of_layer: int, **kwargs):
+        if index_of_layer >= len(self.fc_layer_units):
+            return
+        self.fc_layer_units.pop(index_of_layer)
+
+    def change_dropout_rate(self, new_dropout_rate: float, **kwargs):
+        self.dropout_rate = new_dropout_rate
+
+    def change_learning_rate(self, new_learning_rate: float, **kwargs):
+        self.learning_rate = new_learning_rate
+
+    def change_batch_size(self, new_batch_size: int, **kwargs):
+        self.batch_size = new_batch_size
+
+    def change_optimizer(self, new_optimizer: str, dict_of_hyperparameters_of_optimizer: Dict[str, Any], **kwargs):
+        self.optimizer = new_optimizer
+        if new_optimizer in ["adam", "adamw"]:
+            self.beta1 = dict_of_hyperparameters_of_optimizer["beta1"]
+            self.beta2 = dict_of_hyperparameters_of_optimizer["beta2"]
+            self.adamgrad = dict_of_hyperparameters_of_optimizer["adamgrad"]
+        elif new_optimizer == "sgd":
+            self.momentum = dict_of_hyperparameters_of_optimizer["momentum"]
+            self.nesterov = dict_of_hyperparameters_of_optimizer["nesterov"]
+
+    @staticmethod
+    def apply_change_operators(config: Configuration, change_operators: List[Tuple[str, List[Any], Dict[str, Any]]]):
+        """
+        Applies the change operators to the configuration. It does not modify the configuration in place but returns a new configuration.
+        """
+        new_config = Configuration(config.to_dict())
+        for operator, args, kwargs in change_operators:
+            getattr(new_config, operator)(*args, **kwargs)
+        return new_config
+
+      
 class Evaluation:
     def __init__(self, eval_dict: dict, weights=None):
         self.performance_potential = eval_dict.get("performance_potential", 0.0)
@@ -371,6 +457,7 @@ class ToTOptimizer:
             history = self.collect_history_for_candidate(candidate)
 
             trace = self.build_trace_string_from_history(history)
+
             for _ in range(number_of_modifications_per_candidate):
                 inputs.append({"trace": trace})
 
@@ -385,7 +472,7 @@ class ToTOptimizer:
             if self.modification_prompt_type == "full_config":
                 modified_candidates = [self.create_candidate_from_dict(modification) for modification in modifications]
             elif self.modification_prompt_type == "change_operators":
-                modified_candidates = self.apply_operators(modifications, candidate)
+                modified_candidates = ToTOptimizer.apply_operators(modifications, candidate)
 
             generated_modified_configurations += modified_candidates
 
@@ -411,8 +498,9 @@ class ToTOptimizer:
             current_candidate = self.history[current_candidate].parent
         return history
 
-    def apply_operators(self, modifications: List[Tuple[str, List[Any], Dict[str, Any]]], candidate: Configuration) -> \
-    List[Configuration]:
+    @staticmethod
+    def apply_operators(modifications: List[Tuple[str, List[Any], Dict[str, Any]]], candidate: Configuration) -> \
+            List[Configuration]:
         """
         Applies the operators to the candidate configuration to generate the modified configurations.
 
@@ -423,7 +511,10 @@ class ToTOptimizer:
         Returns:
             List of modified configurations.
         """
-        raise NotImplementedError("This function should apply the operators to the candidate configuration.")
+        modified_configurations = []
+        for modification in modifications:
+            modified_configurations.append(Configuration.apply_change_operators(candidate, modification))
+        return modified_configurations
 
     def predict_performance_for_candidates(self, candidates: List[Configuration]) -> List[float]:
         """
