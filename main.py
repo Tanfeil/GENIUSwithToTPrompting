@@ -67,7 +67,7 @@ if __name__ == "__main__":
         default="general_persona", help="Input prompt that defines the starting text for generation."
     )
     argparser.add_argument(
-        "--initial_evaluation_prompt", type=str, required=True, choices=["restricted", "unrestricted"],
+        "-i", "--initial_evaluation_prompt", type=str, required=True, choices=["restricted", "unrestricted"],
         default="unrestricted", help="Prompt for the initial evaluation of the generated texts."
     )
     argparser.add_argument(
