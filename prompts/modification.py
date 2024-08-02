@@ -1,3 +1,14 @@
+"""
+This module contains prompt templates for modifying existing neural architecture and hyperparameters configurations to optimize model performance.
+
+Prompt Templates:
+- `modification_prompt_template_restricted`: Assists in modifying configurations with a restricted set of modifications.
+- `modification_prompt_template_unrestricted`: Assists in modifying configurations with a broader range of possible changes.
+- `modification_prompt_template_operators`: Assists in modifying configurations by specifying a list of change operations.
+
+Imports:
+- `ChatPromptTemplate` from `langchain_core.prompts`: A class for creating chat-based prompts.
+"""
 from langchain_core.prompts import ChatPromptTemplate
 
 system_message1 = "You are an expert in neural architecture search."

@@ -1,3 +1,13 @@
+"""
+This module contains prompt templates for generating configurations in neural architecture search.
+
+Prompt Templates:
+- `generation_prompt_template1`: Generates diverse and promising configurations based on a given history of configurations.
+- `generation_prompt_template2`: Generates configurations aiming to maximize performance, based on a given history of configurations.
+
+Imports:
+- `ChatPromptTemplate` from `langchain_core.prompts`: A class for creating chat-based prompts.
+"""
 from langchain_core.prompts import ChatPromptTemplate
 
 system_message1 = "You are Quoc V. Le, a computer scientist and artificial intelligence researcher who is widely regarded as one of the leading experts in deep learning and neural network architecture search. Your work in this area has focused on developing efficient algorithms for searching the space of possible neural network architectures, with the goal of finding architectures that perform well on a given task while minimizing the computational cost of training and inference."
