@@ -1,3 +1,15 @@
+"""
+This module contains classes and functions for parsing and extracting function calls from a response.
+
+Classes:
+- `OperatorParser`: Parses responses to extract function calls formatted in a specific way.
+
+Imports:
+- `ast`: Provides access to Python's abstract syntax tree for parsing function calls.
+- `re`: Provides regular expression matching operations.
+- `NumberedListOutputParser` from `langchain_core.output_parsers`: Parses responses formatted as numbered lists.
+"""
+
 from __future__ import annotations
 
 import ast
@@ -8,29 +20,58 @@ from langchain_core.output_parsers import NumberedListOutputParser
 
 
 class OperatorParser:
+    """
+    Parses responses to extract function calls formatted in a specific way.
+
+    Attributes:
+        numbered_list_parser (NumberedListOutputParser): An instance of NumberedListOutputParser for parsing numbered lists.
+        max_number_of_operators (int): The maximum number of function calls to extract from the response.
+
+    Methods:
+        invoke(response: str) -> List[Tuple[str, List[Any], Dict[str, Any]]]: Extracts function calls from the response.
+    """
+
     def __init__(self, max_number_of_operators: int = 5):
+        """
+        Initializes an OperatorParser instance.
+
+        Args:
+            max_number_of_operators (int): The maximum number of function calls to extract from the response (default is 5).
+        """
         self.numbered_list_parser = NumberedListOutputParser()
         self.max_number_of_operators = max_number_of_operators
 
-    def invoke(self, response) -> List[Tuple[str, List[Any], Dict[str, Any]]]:
+    def invoke(self, response: str) -> List[Tuple[str, List[Any], Dict[str, Any]]]:
         """
-        Extracts the function calls from the response which is expected in the form of a numbered list with the function calls at the end seperated by a hypen -.
+        Extracts function calls from the response, which is expected to be formatted as a numbered list with function calls 
+        separated by a hyphen.
+
+        Args:
+            response (str): The response string containing the function calls.
+
+        Returns:
+            List[Tuple[str, List[Any], Dict[str, Any]]]: A list of tuples where each tuple contains the function name, 
+            a list of positional arguments, and a dictionary of keyword arguments.
         """
+        # Parse the response using NumberedListOutputParser to get a list of items
         items = self.numbered_list_parser.invoke(response)[-self.max_number_of_operators:]
 
         function_calls = []
 
         for item in items:
             try:
-                # extract function call from item
+                # Extract the function call part from the item
                 match = re.search(r'- (.+)', item)
 
                 if match:
                     func_call = match.group(1)
+                    # Parse the function call string into an AST
                     function_call = ast.parse(func_call)
                     func_name = function_call.body[0].value.func.id
                     raw_args = [arg for arg in function_call.body[0].value.args]
                     args = []
+
+                    # Extract arguments from the AST
                     for arg in raw_args:
                         if isinstance(arg, ast.Constant):
                             args.append(arg.value)
@@ -38,9 +79,12 @@ class OperatorParser:
                             args.append([elt.value for elt in arg.elts])
                         elif isinstance(arg, ast.Dict):
                             args.append({key.value: value.value for key, value in zip(arg.keys, arg.values)})
+
+                    # Extract keyword arguments from the AST
                     kwargs = {kw.arg: kw.value for kw in function_call.body[0].value.keywords}
 
                     function_calls.append((func_name, (args, kwargs)))
             except AttributeError:
                 continue
+
         return function_calls

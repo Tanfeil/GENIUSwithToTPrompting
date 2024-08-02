@@ -1,3 +1,21 @@
+"""
+This module defines the `Configuration` class, which represents a machine learning model configuration.
+
+The `Configuration` class is used to encapsulate various hyperparameters and structural elements of a neural network. 
+It provides methods for creating, modifying, and managing configurations, and supports conversion to and from dictionary formats.
+
+The class includes:
+- Initialization with parameters from a dictionary.
+- Conversion to a dictionary or string representation.
+- Methods for creating a PyTorch model based on the configuration.
+- Methods for modifying the configuration, such as adding or removing layers, changing hyperparameters, etc.
+
+Imports:
+- Various utilities from the `torch` library for building neural network layers.
+- `json` for serialization.
+- Typing utilities for type hints.
+"""
+
 from __future__ import annotations
 
 import json
@@ -7,7 +25,38 @@ from torch import nn as nn
 
 
 class Configuration:
+    """
+    Represents a machine learning model configuration.
+
+    The Configuration class holds various hyperparameters and structural elements for a neural network. 
+    It provides methods to modify the configuration and create a PyTorch model based on it.
+
+    Attributes:
+        conv_layer_channels (List[int]): Number of channels in each convolutional layer.
+        conv_layer_kernel_sizes (List[int]): Kernel sizes for each convolutional layer.
+        conv_layer_batch_norm (bool): Whether to use batch normalization in convolutional layers.
+        pooling_type (str): Type of pooling ('max' or 'avg').
+        pooling_size (int): Size of the pooling operation.
+        fc_layer_units (List[int]): Number of units in each fully connected layer.
+        learning_rate (float): Learning rate for the optimizer.
+        batch_size (int): Batch size for training.
+        optimizer (str): Optimizer type ('adam', 'adamw', 'sgd', etc.).
+        dropout_rate (float): Dropout rate to be applied.
+        beta1 (float | None): First beta parameter for 'adam' or 'adamw' optimizers.
+        beta2 (float | None): Second beta parameter for 'adam' or 'adamw' optimizers.
+        adamgrad (float | None): AdamGrad parameter for 'adam' or 'adamw' optimizers.
+        momentum (float | None): Momentum parameter for 'sgd' optimizer.
+        nesterov (bool | None): Whether to use Nesterov momentum for 'sgd' optimizer.
+        weight_decay (float): Weight decay parameter.
+    """
+
     def __init__(self, config_dict: dict):
+        """
+        Initializes the Configuration object with parameters from a dictionary.
+
+        Args:
+            config_dict (dict): Dictionary containing configuration parameters.
+        """
         self.conv_layer_channels = config_dict["conv_layer_channels"]
         self.conv_layer_kernel_sizes = config_dict["conv_layer_kernel_sizes"]
         self.conv_layer_batch_norm = config_dict["conv_layer_batch_norm"]
@@ -19,14 +68,14 @@ class Configuration:
         self.optimizer = config_dict["optimizer"]
         self.dropout_rate = config_dict["dropout_rate"]
 
-        # initialize the optimizer specific parameters
+        # Initialize optimizer-specific parameters
         self.beta1 = None
         self.beta2 = None
         self.adamgrad = None
         self.momentum = None
         self.nesterov = None
 
-        # set the optimizer specific parameters for the chosen optimizer
+        # Set the optimizer-specific parameters based on the chosen optimizer
         if self.optimizer in ["adam", "adamw"]:
             self.beta1 = config_dict["beta1"]
             self.beta2 = config_dict["beta2"]
@@ -38,6 +87,12 @@ class Configuration:
         self.weight_decay = config_dict["weight_decay"]
 
     def to_dict(self) -> dict:
+        """
+        Converts the configuration to a dictionary.
+
+        Returns:
+            dict: Dictionary representation of the configuration.
+        """
         return {
             "conv_layer_channels": self.conv_layer_channels,
             "conv_layer_kernel_sizes": self.conv_layer_kernel_sizes,
@@ -58,15 +113,45 @@ class Configuration:
         }
 
     def __str__(self) -> str:
+        """
+        Returns a string representation of the configuration.
+
+        Returns:
+            str: String representation of the configuration in JSON format.
+        """
         return json.dumps(self.to_dict())
 
     def __repr__(self) -> str:
+        """
+        Returns a string representation of the configuration for debugging.
+
+        Returns:
+            str: Debug string representation of the configuration.
+        """
         return str(self)
 
     def __eq__(self, other: Configuration) -> bool:
+        """
+        Compares two Configuration objects for equality.
+
+        Args:
+            other (Configuration): The other configuration to compare with.
+
+        Returns:
+            bool: True if the configurations are equal, otherwise False.
+        """
         return self.to_dict() == other.to_dict()
 
     def create_pytorch_model(self, input_size=(28, 28)):
+        """
+        Creates a PyTorch model based on the configuration.
+
+        Args:
+            input_size (Tuple[int, int], optional): The size of the input images. Defaults to (28, 28).
+
+        Returns:
+            nn.Sequential: The constructed PyTorch model.
+        """
         layers = []
         input_channels = 3  # Assuming RGB images as input
 
@@ -99,71 +184,163 @@ class Configuration:
             layers.append(nn.ReLU())
             input_dim = units
 
-        # Add final output layer (assuming classification task with 10 classes)
+        # Add final output layer (assuming classification task with 5 classes)
         layers.append(nn.Linear(input_dim, 5))
 
         # Create the model
         model = nn.Sequential(*layers)
         return model
 
+    def change_number_of_filters(self, new_filter_sizes: List[int], **kwargs):
+        """
+        Changes the number of filters in each convolutional layer.
 
-    def change_number_of_filters(self, new_filter_sizes: List[int],
-                                 **kwargs):  # kwargs to allow for additional arguments that are just ignored for stability
-        # check if the number of filters is the same (otherwise the number of kernel sizes would not match anymore)
+        Args:
+            new_filter_sizes (List[int]): List of new filter sizes for the convolutional layers.
+            **kwargs: Additional arguments (ignored).
+        """
         if len(new_filter_sizes) != len(self.conv_layer_kernel_sizes):
-            return  # do nothing and ignore the change
+            return  # Do nothing if the lengths do not match
         self.conv_layer_channels = new_filter_sizes
 
     def change_kernel_sizes(self, new_kernel_sizes: List[int], **kwargs):
-        # check if the number of kernel sizes is the same (otherwise the number of filters would not match anymore)
+        """
+        Changes the kernel sizes for each convolutional layer.
+
+        Args:
+            new_kernel_sizes (List[int]): List of new kernel sizes for the convolutional layers.
+            **kwargs: Additional arguments (ignored).
+        """
         if len(new_kernel_sizes) != len(self.conv_layer_channels):
-            return
+            return  # Do nothing if the lengths do not match
         self.conv_layer_kernel_sizes = new_kernel_sizes
 
     def add_conv_layer(self, number_of_filters: int, kernel_size: int, **kwargs):
+        """
+        Adds a new convolutional layer with specified number of filters and kernel size.
+
+        Args:
+            number_of_filters (int): Number of filters for the new convolutional layer.
+            kernel_size (int): Kernel size for the new convolutional layer.
+            **kwargs: Additional arguments (ignored).
+        """
         self.conv_layer_channels.append(number_of_filters)
         self.conv_layer_kernel_sizes.append(kernel_size)
 
     def remove_conv_layer(self, index_of_layer_to_remove: int, **kwargs):
-        # check if the index is valid and ignore the change otherwise
+        """
+        Removes a convolutional layer at a specified index.
+
+        Args:
+            index_of_layer_to_remove (int): Index of the layer to remove.
+            **kwargs: Additional arguments (ignored).
+        """
         if index_of_layer_to_remove >= len(self.conv_layer_channels):
-            return
+            return  # Do nothing if the index is out of range
         self.conv_layer_channels.pop(index_of_layer_to_remove)
         self.conv_layer_kernel_sizes.pop(index_of_layer_to_remove)
 
     def remove_batch_normalization(self, **kwargs):
+        """
+        Disables batch normalization in convolutional layers.
+
+        Args:
+            **kwargs: Additional arguments (ignored).
+        """
         self.conv_layer_batch_norm = False
 
     def add_batch_normalization(self, **kwargs):
+        """
+        Enables batch normalization in convolutional layers.
+
+        Args:
+            **kwargs: Additional arguments (ignored).
+        """
         self.conv_layer_batch_norm = True
 
     def switch_pooling_type(self, **kwargs):
+        """
+        Switches the type of pooling used in the convolutional layers.
+
+        Args:
+            **kwargs: Additional arguments (ignored).
+        """
         if self.pooling_type == "max":
             self.pooling_type = "avg"
         elif self.pooling_type == "avg":
             self.pooling_type = "max"
 
     def change_hidden_units(self, list_of_unit_numbers: List[int], **kwargs):
+        """
+        Changes the number of units in fully connected layers.
+
+        Args:
+            list_of_unit_numbers (List[int]): List of new unit numbers for the fully connected layers.
+            **kwargs: Additional arguments (ignored).
+        """
         self.fc_layer_units = list_of_unit_numbers
 
-    def add_fully_conntected_layer(self, number_of_units: int, **kwargs):
+    def add_fully_connected_layer(self, number_of_units: int, **kwargs):
+        """
+        Adds a new fully connected layer with a specified number of units.
+
+        Args:
+            number_of_units (int): Number of units for the new fully connected layer.
+            **kwargs: Additional arguments (ignored).
+        """
         self.fc_layer_units.append(number_of_units)
 
     def remove_fully_connected_layer(self, index_of_layer: int, **kwargs):
+        """
+        Removes a fully connected layer at a specified index.
+
+        Args:
+            index_of_layer (int): Index of the layer to remove.
+            **kwargs: Additional arguments (ignored).
+        """
         if index_of_layer >= len(self.fc_layer_units):
-            return
+            return  # Do nothing if the index is out of range
         self.fc_layer_units.pop(index_of_layer)
 
     def change_dropout_rate(self, new_dropout_rate: float, **kwargs):
+        """
+        Changes the dropout rate applied to the fully connected layers.
+
+        Args:
+            new_dropout_rate (float): New dropout rate.
+            **kwargs: Additional arguments (ignored).
+        """
         self.dropout_rate = new_dropout_rate
 
     def change_learning_rate(self, new_learning_rate: float, **kwargs):
+        """
+        Changes the learning rate for the optimizer.
+
+        Args:
+            new_learning_rate (float): New learning rate.
+            **kwargs: Additional arguments (ignored).
+        """
         self.learning_rate = new_learning_rate
 
     def change_batch_size(self, new_batch_size: int, **kwargs):
+        """
+        Changes the batch size for training.
+
+        Args:
+            new_batch_size (int): New batch size.
+            **kwargs: Additional arguments (ignored).
+        """
         self.batch_size = new_batch_size
 
     def change_optimizer(self, new_optimizer: str, dict_of_hyperparameters_of_optimizer: Dict[str, Any], **kwargs):
+        """
+        Changes the optimizer and updates the associated hyperparameters.
+
+        Args:
+            new_optimizer (str): The new optimizer to use ('adam', 'adamw', 'sgd', etc.).
+            dict_of_hyperparameters_of_optimizer (Dict[str, Any]): Dictionary of hyperparameters for the new optimizer.
+            **kwargs: Additional arguments (ignored).
+        """
         self.optimizer = new_optimizer
         if new_optimizer in ["adam", "adamw"]:
             self.beta1 = dict_of_hyperparameters_of_optimizer["beta1"]
@@ -176,7 +353,15 @@ class Configuration:
     @staticmethod
     def apply_change_operators(config: Configuration, change_operators: List[Tuple[str, List[Any], Dict[str, Any]]]):
         """
-        Applies the change operators to the configuration. It does not modify the configuration in place but returns a new configuration.
+        Applies a list of change operators to a configuration and returns a new configuration.
+
+        Args:
+            config (Configuration): The original configuration to modify.
+            change_operators (List[Tuple[str, List[Any], Dict[str, Any]]]): List of tuples representing the change operators,
+                where each tuple contains the name of the method to call, a list of positional arguments, and a dictionary of keyword arguments.
+
+        Returns:
+            Configuration: The new configuration with the applied changes.
         """
         new_config = Configuration(config.to_dict())
         for operator, args, kwargs in change_operators:
