@@ -71,7 +71,7 @@ if __name__ == "__main__":
         default="unrestricted", help="Prompt for the initial evaluation of the generated texts."
     )
     argparser.add_argument(
-        "--modification_prompt", type=str, required=True,
+        "-m", "--modification_prompt", type=str, required=True,
         choices=["restricted", "unrestricted", "operator_modifications"], default="unrestricted",
         help="Prompt that encourages modifications to the initially generated texts."
     )
