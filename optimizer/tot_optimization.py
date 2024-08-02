@@ -421,11 +421,12 @@ class ToTOptimizer:
         # filter out the candidates and train the model on the remaining candidates using the lowest fidelity
         sorted_candidates = sorted(zip(candidate_configurations, predicted_performances), key=lambda x: x[1])
         population = sorted_candidates[:self.initial_population_size]
+        population = [candidate for candidate, _ in population]
         print(f"Filtered out the best {len(population)} candidates.")
         print(
             f"Training on the best {len(population)} candidates using the lowest fidelity of {self.initial_fidelity} {self.fidelity_type}.")
 
-        evaluation_results = self.evaluate_candidates([candidate for candidate, _ in population], self.initial_fidelity)
+        evaluation_results = self.evaluate_candidates(population, self.initial_fidelity)
         print("Evaluation done.")
 
         # go through the different fidelity levels, ask the LLM to modify the candidates, filter them and train on the
@@ -450,10 +451,11 @@ class ToTOptimizer:
             # filter out the candidates and train the model on the remaining candidates using the next fidelity
             sorted_candidates = sorted(zip(candidate_configurations, predicted_performances), key=lambda x: x[1])
             population = sorted_candidates[:population_size]
+            population = [candidate for candidate, _ in population]
             print(f"Filtered out the best {len(population)} candidates.")
             print(
                 f"Training on the best {len(population)} candidates using the fidelity of {fidelity} {self.fidelity_type}.")
-            evaluation_results = self.evaluate_candidates([candidate for candidate, _ in population], fidelity)
+            evaluation_results = self.evaluate_candidates(population, fidelity)
 
         # save the best configuration and return it
         ordered_population = sorted(

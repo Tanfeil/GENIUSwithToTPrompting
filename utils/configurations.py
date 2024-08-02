@@ -152,7 +152,6 @@ class Configuration:
             tuple(self.conv_layer_kernel_sizes),
             self.conv_layer_batch_norm,
             self.pooling_type,
-            self.pooling_size,
             tuple(self.fc_layer_units),
             self.learning_rate,
             self.batch_size,
@@ -223,8 +222,6 @@ class Configuration:
         else:
             # No adaptive pooling, calculate input_dim from current_size
             input_dim = input_channels * current_size * current_size
-
-        print(input_dim)
 
         # Flatten layer
         layers.append(nn.Flatten())

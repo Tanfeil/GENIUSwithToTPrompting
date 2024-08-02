@@ -5,6 +5,7 @@ from pathlib import Path
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, Subset
+from tqdm import tqdm
 
 from dataset.datasets import load_dataset
 from utils.configurations import Configuration
@@ -21,13 +22,14 @@ def train_model_with_fidelities(config: Configuration, fidelity: float, fidelity
     Returns:
         Performance of the model on the given fidelity level.
     """
-    _, _, train_dataset, val_dataset, _ = load_dataset(Path('./data'), 'RetinaMNIST')
+    _, _, train_dataset, val_dataset, _ = load_dataset(Path('./data'), 'retinamnist')
+
     # train the model using the given configuration
     model = config.create_pytorch_model(input_size=(28, 28))
     optimizer = config.create_optimizer(model)
 
     if fidelity_type == "epochs":
-        if not fidelity.is_integer():
+        if not isinstance(fidelity, int) and not fidelity.is_integer():
            raise ValueError("Epochs needs to be a whole number.")
         return train_model(model, optimizer, train_dataset, val_dataset, epochs=fidelity)
     elif fidelity_type == "dataset_size":
@@ -65,32 +67,47 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
     # Training loop
     # device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     device = torch.device('cpu')  # only cpu training is allowed
-    for epoch in range(epochs):
-        # do this manually
-        # train_acc, train_loss = model.train_fn(optimizer, criterion, train_loader, device)
+
+    for epoch in tqdm(range(epochs), desc="Training", unit="epoch"):
         model.train()
         train_loss = 0
         correct = 0
         total = 0
+
         for images, labels in train_loader:
             images, labels = images.to(device), labels.to(device)
 
+            # One hot encoding for the labels
+            one_hot_labels = nn.functional.one_hot(labels, num_classes=5).float().squeeze()
+
             optimizer.zero_grad()
             outputs = model(images)
-            loss = criterion(outputs, labels)
+            loss = criterion(outputs, one_hot_labels)
             loss.backward()
             optimizer.step()
 
             train_loss += loss.item()
             _, predicted = torch.max(outputs, 1)
-            total += labels.size(0)
-            correct += (predicted == labels).sum().item()
+            total += labels.shape[0]
+            correct += (predicted == labels.squeeze()).sum().item()
 
+        # Calculate average loss and accuracy for the epoch
         train_loss /= len(train_loader)
         train_acc = 100 * correct / total
-        print(f'Epoch {epoch + 1}/{epochs}, Training Loss: {train_loss:.4f}, Training Accuracy: {train_acc:.2f}%')
+
+        # Update the tqdm progress bar with epoch information
+        tqdm.write(
+            f'Epoch {epoch + 1}/{epochs}, Training Loss: {train_loss:.4f}, Training Accuracy: {train_acc:.2f}%')
 
     # Validation
-    accuracy = model.eval_fn(val_loader, device)
+    model.eval()
+    val_acc = 0
+    with torch.no_grad():
+        for images, labels in val_loader:
+            images, labels = images.to(device), labels.to(device)
 
-    return accuracy
+            outputs = model(images)
+            _, predicted = torch.max(outputs, 1)
+            val_acc += (predicted == labels.squeeze()).sum().item()
+
+    return val_acc / len(val_loader.dataset)
