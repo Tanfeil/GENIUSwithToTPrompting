@@ -1,64 +1,53 @@
-# this file contains the code to access the LLM with is a ChatModel from langchain using the adapter for Ollama
-# instructions for the setup can be found in the readme
-import ast
+"""
+This module provides functionalities for interacting with a large language model (LLM) using the ChatOllama adapter from the LangChain library.
+It includes functions to initialize the LLM, generate responses, and handle JSON output parsing.
+
+Dependencies:
+- `langchain_community.chat_models.ollama.ChatOllama`: Adapter for the Ollama Chat Model.
+- `langchain_core.output_parsers.json.JsonOutputParser`: JSON output parser.
+- `langchain_core.prompts.ChatPromptTemplate`: Template for creating and managing chat prompts.
+- `utils.helpers.function_calls_to_str`: Helper function for converting function calls to string format.
+- `utils.parsers.OperatorParser`: Custom output parser for specific needs.
+
+Functions:
+- `init_ollama`: Initializes and returns a ChatOllama model instance.
+- `generate_llm_response`: Generates responses from the LLM using a prompt template and an optional JSON output parser.
+- `generate_chained_llm_response`: Generates a series of responses where each response is used as input for the next prompt.
+"""
+
 import json
-import re
-from typing import List, Dict, Tuple, Any
+from typing import List, Dict, Union
 
 from langchain_community.chat_models.ollama import ChatOllama
 from langchain_core.output_parsers.json import JsonOutputParser
-from langchain_core.output_parsers.list import NumberedListOutputParser
 from langchain_core.prompts import ChatPromptTemplate
-from tqdm import tqdm
 
-
-class OperatorParser:
-    def __init__(self, max_number_of_operators: int = 5):
-        self.numbered_list_parser = NumberedListOutputParser()
-        self.max_number_of_operators = max_number_of_operators
-
-    def invoke(self, response) -> List[Tuple[str, List[Any], Dict[str, Any]]]:
-        """
-        Extracts the function calls from the response which is expected in the form of a numbered list with the function calls at the end seperated by a hypen -.
-        """
-        items = self.numbered_list_parser.invoke(response)[-self.max_number_of_operators:]
-
-        function_calls = []
-
-        for item in items:
-            try:
-                # extract function call from item
-                match = re.search(r'- (.+)', item)
-
-                if match:
-                    func_call = match.group(1)
-                    function_call = ast.parse(func_call)
-                    func_name = function_call.body[0].value.func.id
-                    raw_args = [arg for arg in function_call.body[0].value.args]
-                    args = []
-                    for arg in raw_args:
-                        if isinstance(arg, ast.Constant):
-                            args.append(arg.value)
-                        elif isinstance(arg, ast.List):
-                            args.append([elt.value for elt in arg.elts])
-                        elif isinstance(arg, ast.Dict):
-                            args.append({key.value: value.value for key, value in zip(arg.keys, arg.values)})
-                    kwargs = {kw.arg: kw.value for kw in function_call.body[0].value.keywords}
-
-                    function_calls.append((func_name, (args, kwargs)))
-            except AttributeError:
-                continue
-        return function_calls
+from utils.helpers import function_calls_to_str, remove_comments_in_json
+from utils.parsers import OperatorParser
 
 
 def init_ollama(
-        model: str = "mistral",
+        model: str = "llama3.1",
         temperature: float = 0,
         top_k: int = 40,
         top_p: float = 0.9,
         num_ctx: int = 8192,
         num_predict: int = -1,
 ) -> ChatOllama:
+    """
+    Initializes a ChatOllama model instance with the specified parameters.
+
+    Args:
+        model (str): The model version to use (default: "llama3.1").
+        temperature (float): Sampling temperature (default: 0).
+        top_k (int): The top-k sampling parameter (default: 40).
+        top_p (float): The top-p sampling parameter (default: 0.9).
+        num_ctx (int): Number of context tokens (default: 8192).
+        num_predict (int): Number of tokens to predict (default: -1, which means no limit).
+
+    Returns:
+        ChatOllama: An instance of the ChatOllama model with the specified configuration.
+    """
     return ChatOllama(
         model=model,
         temperature=temperature,
@@ -70,7 +59,20 @@ def init_ollama(
 
 
 def generate_llm_response(prompt_inputs: List[Dict[str, str]], prompt_template: ChatPromptTemplate,
-                          chat_model: ChatOllama, parser: JsonOutputParser = None, use_tqdm=True) -> List[str]:
+                          chat_model: ChatOllama, parser: JsonOutputParser = None, use_tqdm: bool = True) -> List[str]:
+    """
+    Generates responses from the LLM for a batch of prompt inputs using the provided prompt template and model.
+
+    Args:
+        prompt_inputs (List[Dict[str, str]]): List of dictionaries containing prompt inputs.
+        prompt_template (ChatPromptTemplate): The template used to generate prompts.
+        chat_model (ChatOllama): The LLM model used to generate responses.
+        parser (JsonOutputParser, optional): An optional parser to process the responses (default: None).
+        use_tqdm (bool, optional): Whether to print the progress with a tqdm progress bar (default: True).
+
+    Returns:
+        List[str]: A list of responses generated by the LLM, processed by the parser if provided.
+    """
     prompts = prompt_template.batch(prompt_inputs)
     responses = []
     tq = tqdm if use_tqdm else lambda x: x
@@ -89,17 +91,21 @@ def generate_llm_response(prompt_inputs: List[Dict[str, str]], prompt_template: 
 
 
 def generate_chained_llm_response(prompt_inputs: List[Dict[str, str]], prompt_template: ChatPromptTemplate,
-                                  chat_model: ChatOllama, parser: JsonOutputParser | OperatorParser, use_tqdm=True) -> \
-        List[
-            dict]:
+                                  chat_model: ChatOllama, parser: Union[JsonOutputParser, OperatorParser], use_tqdm: bool=True) -> List[
+    dict]:
     """
-    Generates the responses where the previous responses are inputted to the next prompt as "history" field.
+    Generates a series of responses where each response is used as input for the next prompt.
+    This allows for maintaining context across multiple interactions.
 
-    :param prompt_inputs (List[Dict[str, str]]): List of prompt inputs
-    :param prompt_template (ChatPromptTemplate): Prompt template
-    :param chat_model (ChatOllama): Chat model
-    :param parser (JsonOutputParser): Output parser
-    :param use_tqdm (bool): Whether to use tqdm for progress bar
+    Args:
+        prompt_inputs (List[Dict[str, str]]): List of dictionaries containing prompt inputs.
+        prompt_template (ChatPromptTemplate): The template used to generate prompts.
+        chat_model (ChatOllama): The LLM model used to generate responses.
+        parser (Union[JsonOutputParser, OperatorParser]): Parser to process the responses.
+        use_tqdm (bool, optional): Whether to print the progress with a tqdm progress bar (default: True).
+
+    Returns:
+        List[dict]: A list of responses generated by the LLM, where each response is processed by the parser.
     """
     responses = []
     history = ""
@@ -109,7 +115,7 @@ def generate_chained_llm_response(prompt_inputs: List[Dict[str, str]], prompt_te
         prompt = prompt_template.invoke(prompt_input)
         response = chat_model.invoke(prompt)
 
-        # either parse the response directly or try to remove comments from the json block
+        # Either parse the response directly or try to remove comments from the JSON block
         if isinstance(parser, JsonOutputParser):
             response = remove_comments_in_json(response.content)
             response = lowercase_true_false(response)

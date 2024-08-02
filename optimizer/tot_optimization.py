@@ -1,0 +1,411 @@
+"""
+This module provides the implementation of the ToTOptimizer class, which is designed for optimizing configurations
+based on performance metrics predicted by a language model. The ToTOptimizer class utilizes various prompt templates
+to generate initial candidates, modify them, and evaluate their performance at different fidelity levels. The optimization
+process involves iterative refinement and performance evaluation to find the best configuration for a given problem.
+
+Dependencies:
+- langchain_core: For prompt templates and output parsing.
+- wandb: For logging performance metrics.
+- llm: For interacting with the language model.
+- utils: For configuration, evaluation, history, and helper functions.
+"""
+
+from __future__ import annotations
+
+from typing import Dict, Any, List, Tuple, Callable
+
+import wandb
+from langchain_core.output_parsers import JsonOutputParser
+from langchain_core.prompts import ChatPromptTemplate
+
+from llm import init_ollama, generate_chained_llm_response, generate_llm_response
+from utils.configurations import Configuration
+from utils.evaluations import Evaluation
+from utils.helpers import performances_to_str
+from utils.history import History
+from utils.parsers import OperatorParser
+
+
+class ToTOptimizer:
+    """
+    The ToTOptimizer class manages the optimization of configurations using a language model. It generates initial candidates,
+    modifies them iteratively, and evaluates their performance at various fidelity levels to find the optimal configuration
+    for a given problem.
+
+    Attributes:
+        fidelity_type (str): Type of fidelity used for optimization (e.g., 'epochs').
+        initial_fidelity (int): Initial fidelity level.
+        remaining_fidelities (List[int]): List of remaining fidelity levels.
+        initial_population_size (int): Initial population size.
+        remaining_population_sizes (List[int]): List of remaining population sizes.
+        initial_candidates_to_generate (int): Number of initial candidates to generate.
+        remaining_candidates_to_generate (List[int]): List of numbers of candidates to generate at each fidelity level.
+        initial_evaluation_prompt_type (str): Type of initial evaluation prompt (e.g., 'restricted' or 'unrestricted').
+        generation_prompt_template (ChatPromptTemplate): Template for generating initial candidates.
+        initial_evaluation_prompt_template (ChatPromptTemplate): Template for initial evaluation of candidates.
+        continous_evaluation_prompt_type (str): Type of continuous evaluation prompt (e.g., 'restricted' or 'unrestricted').
+        modification_prompt_template (ChatPromptTemplate): Template for modifying candidates.
+        modification_prompt_type (str): Type of modification prompt (e.g., 'full_config' or 'change_operators').
+        continous_evaluation_prompt_template (ChatPromptTemplate): Template for continuous evaluation of candidates.
+        problem (Callable[[Configuration, int], float]): Function to evaluate the performance of a configuration.
+        best_configuration (Configuration | None): The best configuration found during optimization.
+    """
+
+    def __init__(
+            self,
+            llm_params: Dict[str, Any],
+            generation_prompt_template: ChatPromptTemplate,
+            initial_evaluation_prompt_template: ChatPromptTemplate,
+            modification_prompt_template: ChatPromptTemplate,
+            modification_prompt_type: str,
+            continous_evaluation_prompt_template: ChatPromptTemplate,
+            initial_evaluation_prompt_type: str,
+            continous_evaluation_prompt_type: str,
+            problem: Callable[[Configuration, int], float],
+            fidelity_type: str = "epochs",
+            fidelity_levels: Tuple[int] | List[int] = (2, 5, 10, 20),
+            population_sizes: Tuple[int] | List[int] = (100, 40, 10, 5),
+            candidates_to_generate: Tuple[int] | List[int] = (150, 60, 20, 10),
+    ):
+        """
+        Initializes the ToTOptimizer with the given parameters.
+
+        Args:
+            llm_params: Dictionary containing the parameters to initialize the LLM model.
+            generation_prompt_template: ChatPromptTemplate used to generate the initial candidates.
+            initial_evaluation_prompt_template: ChatPromptTemplate used to evaluate the initial candidates.
+            modification_prompt_template: ChatPromptTemplate used to generate modifications for the candidates.
+            modification_prompt_type: Type of the modification prompt (either 'full_config' or 'change_operators').
+            continous_evaluation_prompt_template: ChatPromptTemplate used for continuous evaluation of candidates.
+            initial_evaluation_prompt_type: Type of evaluation prompt for the initial optimization (either "restricted" or "unrestricted").
+            continous_evaluation_prompt_type: Type of evaluation prompt for continuous optimization (either "restricted" or "unrestricted").
+            problem: Function that evaluates the performance of a configuration at a given fidelity level.
+            fidelity_type: Type of fidelity for the optimization.
+            fidelity_levels: List of fidelity levels to use for the optimization process.
+            population_sizes: List of population sizes to use at each fidelity level.
+            candidates_to_generate: List of numbers of candidates to generate at each fidelity level.
+        """
+        # save the parameters
+        self.fidelity_type = fidelity_type
+        self.initial_fidelity = fidelity_levels[0]
+        self.remaining_fidelities = fidelity_levels[1:]
+        self.initial_population_size = population_sizes[0]
+        self.remaining_population_sizes = population_sizes[1:]
+        self.initial_candidates_to_generate = candidates_to_generate[0]
+        self.remaining_candidates_to_generate = candidates_to_generate[1:]
+        self.initial_evaluation_prompt_type = initial_evaluation_prompt_type
+        self.generation_prompt_template = generation_prompt_template
+        self.initial_evaluation_prompt_template = initial_evaluation_prompt_template
+        self.continous_evaluation_prompt_type = continous_evaluation_prompt_type
+        self.modification_prompt_template = modification_prompt_template
+        self.modification_prompt_type = modification_prompt_type
+        self.continous_evaluation_prompt_template = continous_evaluation_prompt_template
+        self.problem = problem
+        self.best_configuration = None
+
+        # initialize the LLM model
+        self.llm = init_ollama(**llm_params)
+
+        # initialize the history which keeps track of the performance of the candidates and how they were generated
+        self.history = History()
+
+        # initialize wandb
+        wandb.init(project="tot-optimization")
+
+        raise NotImplementedError
+
+    @staticmethod
+    def create_candidate_from_dict(candidate_dict: Dict[str, Any]) -> Configuration:
+        """
+        Creates a Configuration object from a dictionary.
+
+        Args:
+            candidate_dict: Dictionary containing the configuration parameters.
+
+        Returns:
+            Configuration: The created Configuration object.
+        """
+        return Configuration(candidate_dict)
+
+    def generate_initial_candidates(self) -> List[Configuration]:
+        """
+        Generates the initial candidates using the LLM.
+
+        Returns:
+            List[Configuration]: List of initial candidate configurations.
+        """
+        # generate self.initial_candidates_to_generate candidates
+        parser = JsonOutputParser()
+        candidates = generate_chained_llm_response(
+            [{} for _ in range(self.initial_candidates_to_generate)],
+            self.generation_prompt_template,
+            self.llm,
+            parser
+        )
+
+        # convert the candidates to Configuration objects
+        candidates = [self.create_candidate_from_dict(candidate) for candidate in candidates]
+
+        # add the candidates to the history
+        for candidate in candidates:
+            self.history.add_item(candidate, "initial_generation")
+
+        return candidates
+
+    def generate_modifications_for_candidates(self, candidates: List[Configuration], candidates_to_generate: int) -> \
+            List[Configuration]:
+        """
+        Generates modifications for the given candidates using the LLM.
+
+        Args:
+            candidates: List of configurations to modify.
+            candidates_to_generate: Number of modifications to generate in total.
+
+        Returns:
+            List[Configuration]: List of modified configurations.
+        """
+        # Use the LLM to generate modifications
+        if self.modification_prompt_type == "full_config":
+            parser = JsonOutputParser()
+        elif self.modification_prompt_type == "change_operators":
+            parser = OperatorParser()
+        else:
+            raise ValueError(f"Invalid modification prompt type: {self.modification_prompt_type}")
+
+        inputs = []
+        number_of_modifications_per_candidate = candidates_to_generate // len(candidates)
+        generated_modified_configurations = []
+        for candidate in candidates:
+            history = self.collect_history_for_candidate(candidate)
+
+            trace = self.build_trace_string_from_history(history)
+
+            for _ in range(number_of_modifications_per_candidate):
+                inputs.append({"trace": trace})
+
+            modifications = generate_chained_llm_response(
+                inputs,
+                self.modification_prompt_template,
+                self.llm,
+                parser
+            )
+
+            # build the new configurations from the modifications
+            if self.modification_prompt_type == "full_config":
+                modified_candidates = [self.create_candidate_from_dict(modification) for modification in modifications]
+            elif self.modification_prompt_type == "change_operators":
+                modified_candidates = ToTOptimizer.apply_operators(modifications, candidate)
+
+            generated_modified_configurations += modified_candidates
+
+            # add the modified candidates to the history with their parent configurations
+            for modified_candidate in modified_candidates:
+                self.history.add_item(modified_candidate, "modification", candidate)
+
+        return generated_modified_configurations
+
+    def build_trace_string_from_history(self, history) -> str:
+        """
+        Builds a trace string representation from the candidate's history.
+
+        Args:
+            history: List of history entries, where each entry is a tuple of a candidate and its performances.
+
+        Returns:
+            str: String representation of the trace.
+        """
+        # build the string representation of the trace from oldest to newest
+        trace = "\n".join(
+            [f"{candidate}\n Performances: {performances_to_str(performances, self.fidelity_type)}" for
+             candidate, performances in history[::-1]])
+        return trace
+
+    def collect_history_for_candidate(self, candidate: Configuration) -> List[Tuple[Configuration, Any]]:
+        """
+        Collects the history of a candidate including its parent configurations and performance.
+
+        Args:
+            candidate: The candidate configuration to collect history for.
+
+        Returns:
+            List[Tuple[Configuration, Any]]: List of tuples containing configurations and their performances.
+        """
+        # produce a trace string from the candidate including its parent configurations and performance
+        history = []
+        current_candidate = candidate
+        while current_candidate is not None:
+            history.append((current_candidate, self.history[current_candidate].performances))
+            current_candidate = self.history[current_candidate].parent
+        return history
+
+    @staticmethod
+    def apply_operators(modifications: List[Tuple[str, List[Any], Dict[str, Any]]], candidate: Configuration) -> \
+            List[Configuration]:
+        """
+        Applies the given modifications to a candidate configuration to generate modified configurations.
+
+        Args:
+            modifications: List of modifications to apply.
+            candidate: The candidate configuration to apply the modifications to.
+
+        Returns:
+            List[Configuration]: List of modified configurations.
+        """
+        modified_configurations = []
+        for modification in modifications:
+            modified_configurations.append(Configuration.apply_change_operators(candidate, modification))
+        return modified_configurations
+
+    def predict_performance_for_candidates(self, candidates: List[Configuration]) -> List[float]:
+        """
+        Predicts the performance of the given candidates using the LLM.
+
+        Args:
+            candidates: List of configurations to evaluate.
+
+        Returns:
+            List[float]: List of predicted performance metrics for the configurations.
+        """
+        inputs = [{"candidate": str(candidate)} for candidate in candidates]
+        predicted_performances = self.predict_performance(inputs, self.initial_evaluation_prompt_template,
+                                                          evaluation_type=self.initial_evaluation_prompt_type)
+
+        self.add_performance_predictions_to_history(candidates, predicted_performances)
+
+        return predicted_performances
+
+    def predict_performance(self, inputs: List[Dict[str, str]], prompt_template: ChatPromptTemplate,
+                            evaluation_type: str) -> List[float]:
+        """
+        Predicts the performance of given inputs using the LLM.
+
+        Args:
+            inputs: List of inputs for the LLM.
+            prompt_template: Template used for evaluating the performance.
+            evaluation_type: Type of evaluation (either "restricted" or "unrestricted").
+
+        Returns:
+            List[float]: List of predicted performance metrics.
+        """
+        # Evaluate candidates using the LLM
+        parser = JsonOutputParser()
+        evaluations = generate_llm_response(
+            inputs,
+            prompt_template,
+            self.llm,
+            parser=parser
+        )
+
+        if evaluation_type == "unrestricted":
+            evaluations = [Evaluation(e, weights={"performance_potential": 1.0}) for e in evaluations]
+        else:
+            evaluations = [Evaluation(e) for e in evaluations]
+        predicted_performances = [e.performance() for e in evaluations]
+
+        return predicted_performances
+
+    def add_performance_predictions_to_history(self, candidates: List[Configuration],
+                                               predicted_performances: List[float]):
+        """
+        Adds performance predictions to the history.
+
+        Args:
+            candidates: List of configurations for which predictions were made.
+            predicted_performances: List of predicted performance metrics.
+        """
+        for candidate, performance_prediction in zip(candidates, predicted_performances):
+            if candidate not in self.history:
+                self.history[candidate] = []
+            self.history[candidate].append(performance_prediction)
+
+    def predict_performance_for_candidates_with_history(self, candidates: List[Configuration]) -> List[float]:
+        """
+        Predicts the performance of the given candidates considering their history.
+
+        Args:
+            candidates: List of configurations to evaluate.
+
+        Returns:
+            List[float]: List of predicted performance metrics for the configurations.
+        """
+        # build the inputs by generating a history for each candidate and its performance
+        inputs = []
+        for candidate in candidates:
+            history = self.collect_history_for_candidate(candidate)
+            trace = self.build_trace_string_from_history(history)
+            inputs.append({"trace": trace, "candidate": str(candidate)})
+
+        predicted_performances = self.predict_performance(inputs, self.continous_evaluation_prompt_template,
+                                                          evaluation_type=self.continous_evaluation_prompt_type)
+
+        self.add_performance_predictions_to_history(candidates, predicted_performances)
+
+        return predicted_performances
+
+    def evaluate_candidates(self, candidates: List[Configuration], fidelity: int) -> List[float]:
+        """
+        Evaluates the performance of candidates using a given fidelity level.
+
+        Args:
+            candidates: List of configurations to evaluate.
+            fidelity: Fidelity level to use for evaluation.
+
+        Returns:
+            List[float]: List of performance metrics for the configurations.
+        """
+        performances = [self.problem(candidate, fidelity) for candidate in candidates]
+
+        # add the evaluations to the history
+        for candidate, performance in zip(candidates, performances):
+            self.history[candidate].add_evaluation(performance, fidelity)
+
+        # log the performance of the candidates to wandb
+        for candidate, performance in zip(candidates, performances):
+            wandb.log({str(candidate): performance})
+
+        return performances
+
+    def optimize(self) -> Configuration:
+        """
+        Optimizes configurations based on performance metrics using iterative refinement at various fidelity levels.
+
+        Returns:
+            Configuration: The best configuration found during optimization.
+        """
+        # generate initial configuration candidates
+        candidate_configurations = self.generate_initial_candidates()
+
+        # evaluate and rank the candidates using the LLM model
+        predicted_performances = self.predict_performance_for_candidates(candidate_configurations)
+
+        # filter out the candidates and train the model on the remaining candidates using the lowest fidelity
+        sorted_candidates = sorted(zip(candidate_configurations, predicted_performances), key=lambda x: x[1])
+        population = sorted_candidates[:self.initial_population_size]
+        evaluation_results = self.evaluate_candidates([candidate for candidate, _ in population], self.initial_fidelity)
+
+        # go through the different fidelity levels, ask the LLM to modify the candidates, filter them and train on the
+        # next fidelity level
+        for fidelity, population_size, candidates_to_generate in zip(
+                self.remaining_fidelities,
+                self.remaining_population_sizes,
+                self.remaining_candidates_to_generate
+        ):
+            # generate modifications for candidates
+            candidate_configurations = self.generate_modifications_for_candidates(population, candidates_to_generate)
+
+            # evaluate and rank the candidates using the LLM model/BO
+            predicted_performances = self.predict_performance_for_candidates_with_history(candidate_configurations)
+
+            # filter out the candidates and train the model on the remaining candidates using the next fidelity
+            sorted_candidates = sorted(zip(candidate_configurations, predicted_performances), key=lambda x: x[1])
+            population = sorted_candidates[:population_size]
+            evaluation_results = self.evaluate_candidates([candidate for candidate, _ in population], fidelity)
+
+        # save the best configuration and return it
+        ordered_population = sorted(
+            [(candidate, evaluation) for candidate, evaluation in zip(population, evaluation_results)],
+            key=lambda x: x[1])
+        self.best_configuration = ordered_population[0][0]
+
+        return self.best_configuration

@@ -1,11 +1,66 @@
+"""
+This script is the main entry point for optimizing text generation using a language model (LLM) with various prompt templates.
+It initializes and configures the LLM, sets up prompt templates based on user input, and uses the ToTOptimizer to find the
+best configuration for text generation.
+
+Imports:
+- `sys` for system-specific parameters and functions.
+- `ArgumentParser`, `MetavarTypeHelpFormatter` from `argparse` for command-line argument parsing.
+- `ChatPromptTemplate` from `langchain_core.prompts` for managing prompt templates.
+- Functions from `llm`, `training.retina_mnist_training`, and `optimizer.tot_optimization` for LLM setup, model training,
+  and optimization.
+- Various prompt templates from `prompts.evaluation`, `prompts.modification`, and `prompts.generation` for different stages of
+  text generation and evaluation.
+
+Functions:
+- `example_use_llm`: Provides an example of how to use the Ollama LLM with a chat template to generate responses.
+"""
 import sys
 from argparse import ArgumentParser, MetavarTypeHelpFormatter
 
-from prompts import generation_prompt_template1, generation_prompt_template2, modification_prompt_template_restricted, \
-    modification_prompt_template_unrestricted, modification_prompt_template_operators, evaluation_prompt_unrestricted, \
-    evaluation_prompt_restricted, continuous_evaluation_prompt_restricted, continuous_evaluation_prompt_unrestricted
-from tot_optimization import ToTOptimizer
+from langchain_core.prompts import ChatPromptTemplate  # requires python >=3.9
+
+from llm import init_ollama, generate_llm_response
+from optimizer.tot_optimization import ToTOptimizer
+from prompts.evaluation import evaluation_prompt_restricted, evaluation_prompt_unrestricted, \
+    continuous_evaluation_prompt_restricted, continuous_evaluation_prompt_unrestricted
+from prompts.generation import generation_prompt_template1, generation_prompt_template2
+from prompts.modification import modification_prompt_template_restricted, modification_prompt_template_unrestricted, \
+    modification_prompt_template_operators
 from training.retina_mnist_training import train_model_with_fidelities
+
+
+def example_use_llm():
+    """
+    Demonstrates how to use the Ollama language model (LLM) with a defined chat template to generate responses.
+
+    This function sets up a simple prompt template, initializes the LLM, and generates responses based on the provided inputs.
+    It serves as an example of how to integrate and use the LLM in a practical scenario.
+
+    Example usage:
+        - Defines a prompt template with a system message and user prompt.
+        - Initializes the LLM with default parameters.
+        - Generates and prints responses for different topics.
+    """
+    # define a prompt template
+    prompt_template = ChatPromptTemplate.from_messages([
+        ("system", "You are a helpful assistant"),
+        ("user", "tell me a joke about {topic}")
+    ])
+
+    # initialize the llm
+    llm = init_ollama()
+
+    # define the prompt inputs
+    prompt_inputs = [
+        {"topic": "chickens"},
+        {"topic": "penguins"},
+    ]
+
+    # generate responses
+    responses = generate_llm_response(prompt_inputs, prompt_template, llm)
+    print(responses)
+
 
 if __name__ == "__main__":
     argparser = ArgumentParser(
@@ -34,24 +89,24 @@ if __name__ == "__main__":
         help="Number of tokens the model should generate."
     )
     argparser.add_argument(
-        "--generation_prompt", type=str, choices=["specific_persona", "general_persona"],
+        "-g", "--generation_prompt", type=str, choices=["specific_persona", "general_persona"],
         default="general_persona", help="Input prompt that defines the starting text for generation."
     )
     argparser.add_argument(
-        "--initial_evaluation_prompt", type=str, choices=["restricted", "unrestricted"],
+        "-i", "--initial_evaluation_prompt", type=str, choices=["restricted", "unrestricted"],
         default="unrestricted", help="Prompt for the initial evaluation of the generated texts."
     )
     argparser.add_argument(
-        "--modification_prompt", type=str,
+        "-m", "--modification_prompt", type=str,
         choices=["restricted", "unrestricted", "operator_modifications"], default="unrestricted",
         help="Prompt that encourages modifications to the initially generated texts."
     )
     argparser.add_argument(
-        "--continous_evaluation_prompt", type=str, default="unrestricted",
+        "-c", "--continous_evaluation_prompt", type=str, default="unrestricted",
         help="Prompt for continuous evaluation of the modified texts.", choices=["restricted", "unrestricted"]
     )
     argparser.add_argument(
-        "--fidelity_type", type=str, default="epochs", choices=["epochs", "batch_size", "dataset_size"],
+        "-f", "--fidelity_type", type=str, default="epochs", choices=["epochs", "batch_size", "dataset_size"],
         help="Type of fidelity evaluation, e.g., 'epochs' for the number of training runs."
     )
     argparser.add_argument(
