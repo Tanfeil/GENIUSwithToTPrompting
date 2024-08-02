@@ -80,7 +80,7 @@ if __name__ == "__main__":
         help="Prompt for continuous evaluation of the modified texts.", choices=["restricted", "unrestricted"]
     )
     argparser.add_argument(
-        "--fidelity_type", type=str, default="epochs", choices=["epochs", "batch_size", "dataset_size"],
+        "-f", --fidelity_type", type=str, default="epochs", choices=["epochs", "batch_size", "dataset_size"],
         help="Type of fidelity evaluation, e.g., 'epochs' for the number of training runs."
     )
     argparser.add_argument(
