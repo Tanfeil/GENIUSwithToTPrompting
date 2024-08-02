@@ -71,8 +71,27 @@ class Configuration:
     def __repr__(self) -> str:
         return str(self)
 
-    def __eq__(self, other: Configuration) -> bool:
-        return self.to_dict() == other.to_dict()
+    def __eq__(self, other):
+        if not isinstance(other, Configuration):
+            return False
+        return (
+            self.conv_layer_channels == other.conv_layer_channels and
+            self.conv_layer_kernel_sizes == other.conv_layer_kernel_sizes and
+            self.conv_layer_batch_norm == other.conv_layer_batch_norm and
+            self.pooling_type == other.pooling_type and
+            self.pooling_size == other.pooling_size and
+            self.fc_layer_units == other.fc_layer_units and
+            self.learning_rate == other.learning_rate and
+            self.batch_size == other.batch_size and
+            self.optimizer == other.optimizer and
+            self.dropout_rate == other.dropout_rate and
+            self.beta1 == other.beta1 and
+            self.beta2 == other.beta2 and
+            self.amsgrad == other.amsgrad and
+            self.momentum == other.momentum and
+            self.nesterov == other.nesterov and
+            self.weight_decay == other.weight_decay
+        )
 
     def __hash__(self):
         # Convert lists to tuples for hashing, since lists are mutable and not hashable
@@ -619,7 +638,7 @@ class ToTOptimizer:
         candidate_configurations = self.generate_initial_candidates()
 
         print(f"Generated {len(candidate_configurations)} initial candidates.")
-        print("Evaluating initial candidates.")
+        print("Predicting performance of initial candidates.")
         # evaluate and rank the candidates using the LLM model
         predicted_performances = self.predict_performance_for_candidates(candidate_configurations)
 
