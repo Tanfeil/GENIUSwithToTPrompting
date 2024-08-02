@@ -23,7 +23,7 @@ def train_model_with_fidelities(config: Configuration, fidelity: int, fidelity_t
     Returns:
         Performance of the model on the given fidelity level.
     """
-    _, _, train_dataset, val_dataset, _ = load_dataset(Path('./data'), 'RetinaMNIST')
+    _, _, train_dataset, val_dataset, _ = load_dataset(Path('./data'), 'retinamnist')
 
     # train the model using the given configuration
     model = config.create_pytorch_model(input_size=(28, 28))
@@ -65,7 +65,28 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
     # device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     device = torch.device('cpu')  # only cpu training is allowed
     for epoch in range(epochs):
-        train_acc, train_loss = model.train_fn(optimizer, criterion, train_loader, device)
+        # do this manually
+        # train_acc, train_loss = model.train_fn(optimizer, criterion, train_loader, device)
+        model.train()
+        train_loss = 0
+        correct = 0
+        total = 0
+        for images, labels in train_loader:
+            images, labels = images.to(device), labels.to(device)
+
+            optimizer.zero_grad()
+            outputs = model(images)
+            loss = criterion(outputs, labels)
+            loss.backward()
+            optimizer.step()
+
+            train_loss += loss.item()
+            _, predicted = torch.max(outputs, 1)
+            total += labels.size(0)
+            correct += (predicted == labels).sum().item()
+
+        train_loss /= len(train_loader)
+        train_acc = 100 * correct / total
         print(f'Epoch {epoch + 1}/{epochs}, Training Loss: {train_loss:.4f}, Training Accuracy: {train_acc:.2f}%')
 
     # Validation
