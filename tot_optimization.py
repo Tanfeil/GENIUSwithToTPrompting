@@ -458,7 +458,7 @@ class ToTOptimizer:
 
             # build the string representation of the trace from oldest to newest
             trace = "\n".join(
-                [f"{candidate}\n Performances: {performances_to_str(performances, self.fidelity_type)} for " for
+                [f"{candidate}\n Performances: {performances_to_str(performances, self.fidelity_type)}" for
                  candidate, performances in history[::-1]])
             for _ in range(number_of_modifications_per_candidate):
                 inputs.append({"trace": trace})
