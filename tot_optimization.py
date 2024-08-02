@@ -319,8 +319,11 @@ class History:
     def add_item(self, configuration: Configuration, origin: str, parent: HistoryItem | None = None):
         self.history[configuration] = HistoryItem(configuration, origin, parent)
 
-    def __getitem__(self, item):
+    def __getitem__(self, item: Configuration):
         return self.history[item]
+
+    def __contains__(self, item: Configuration):
+        return item in self.history
 
 
 def performances_to_str(performances: List[Tuple[float, int]], fidelity_type) -> str:
@@ -583,7 +586,7 @@ class ToTOptimizer:
         for candidate, performance_prediction in zip(candidates, predicted_performances):
             if candidate not in self.history:
                 self.history[candidate] = []
-            self.history[candidate].append(performance_prediction)
+            self.history[candidate].add_performance_prediction(performance_prediction)
 
     def predict_performance_for_candidates_with_history(self, candidates: List[Configuration]) -> List[float]:
         """
