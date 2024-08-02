@@ -131,3 +131,38 @@ def remove_comments_in_json(string: str) -> str:
         if match is not None:
             lines[i] = match.group(1) + match.group(2) + match.group(3)
     return "\n".join(lines)
+
+
+def lowercase_true_false(string: str) -> str:
+    """
+    Lowercases the "true" and "false" strings in the JSON.
+
+    Args:
+        string (str): The JSON string containing "True" and "False" strings.
+
+    Returns:
+        str: The JSON string with "True" and "False" replaced by "true" and "false" respectively.
+    """
+    return string.replace("True", "true").replace("False", "false")
+
+
+def remove_final_comma_in_json(string):
+    """
+    Remove the final comma in a json string, but only for the last row.
+    Example:
+    ```json
+    {
+        "Anohter key": 3,
+        "Overall": 2,
+    }
+    ```
+    Removes only the comma after the "Overall" key.
+
+    Args:
+        string (str): The JSON string containing a final comma.
+
+    Returns:
+        str: The JSON string with the final comma removed.
+    """
+    pattern = r',\s*}\s*'
+    return re.sub(pattern, "\n}", string)

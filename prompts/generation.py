@@ -42,7 +42,7 @@ You should output the configuration as a JSON code block that looks like this:
     "optimizer": "adam" or "adamw" or "sgd", 
     "beta1": x, // float only for adam and adamw (don't mention if not applicable)
     "beta2": x, // float only for adam and adamw (don't mention if not applicable)
-    "adamgrad": x, // bool only for adam and adamw (don't mention if not applicable)
+    "amsgrad": x, // bool only for adam and adamw (don't mention if not applicable)
     "momentum": x, // float only for sgd (don't mention if not applicable)
     "nesterov": x, // bool only for sgd (don't mention if not applicable)
     "weight_decay": x // float or null
@@ -92,7 +92,7 @@ You should output the configuration as a JSON code block that looks like this:
     "optimizer": "adam" or "adamw" or "sgd", 
     "beta1": x, // float only for adam and adamw (don't mention if not applicable)
     "beta2": x, // float only for adam and adamw (don't mention if not applicable)
-    "adamgrad": x, // bool only for adam and adamw (don't mention if not applicable)
+    "amsgrad": x, // bool only for adam and adamw (don't mention if not applicable)
     "momentum": x, // float only for sgd (don't mention if not applicable)
     "nesterov": x, // bool only for sgd (don't mention if not applicable)
     "weight_decay": x // float or null

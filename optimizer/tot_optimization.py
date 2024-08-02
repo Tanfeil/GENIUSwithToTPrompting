@@ -18,6 +18,7 @@ from typing import Dict, Any, List, Tuple, Callable
 import wandb
 from langchain_core.output_parsers import JsonOutputParser
 from langchain_core.prompts import ChatPromptTemplate
+from tqdm import tqdm
 
 from llm import init_ollama, generate_chained_llm_response, generate_llm_response
 from utils.configurations import Configuration
@@ -67,6 +68,7 @@ class ToTOptimizer:
             fidelity_levels: Tuple[int] | List[int] = (2, 5, 10, 20),
             population_sizes: Tuple[int] | List[int] = (100, 40, 10, 5),
             candidates_to_generate: Tuple[int] | List[int] = (150, 60, 20, 10),
+            epochs: int = 20,
     ):
         """
         Initializes the ToTOptimizer with the given parameters.
@@ -85,6 +87,7 @@ class ToTOptimizer:
             fidelity_levels: List of fidelity levels to use for the optimization process.
             population_sizes: List of population sizes to use at each fidelity level.
             candidates_to_generate: List of numbers of candidates to generate at each fidelity level.
+            epochs: Number of epochs to train the model for if the fidelity type is not 'epochs'.
         """
         # save the parameters
         self.fidelity_type = fidelity_type
@@ -102,6 +105,7 @@ class ToTOptimizer:
         self.modification_prompt_type = modification_prompt_type
         self.continous_evaluation_prompt_template = continous_evaluation_prompt_template
         self.problem = problem
+        self.epochs = epochs
         self.best_configuration = None
 
         # initialize the LLM model
@@ -113,7 +117,35 @@ class ToTOptimizer:
         # initialize wandb
         wandb.init(project="tot-optimization")
 
-        raise NotImplementedError
+        wandb.config.update({
+            "llm_params": llm_params,
+            "generation_prompt_template": generation_prompt_template,
+            "initial_evaluation_prompt_template": initial_evaluation_prompt_template,
+            "modification_prompt_template": modification_prompt_template,
+            "modification_prompt_type": modification_prompt_type,
+            "continous_evaluation_prompt_template": continous_evaluation_prompt_template,
+            "initial_evaluation_prompt_type": initial_evaluation_prompt_type,
+            "continous_evaluation_prompt_type": continous_evaluation_prompt_type,
+            "problem": problem,
+            "fidelity_type": fidelity_type,
+            "fidelity_levels": fidelity_levels,
+            "population_sizes": population_sizes,
+            "candidates_to_generate": candidates_to_generate,
+            "epochs": epochs
+        })
+
+        # print information about the configuration
+        print("Initialized ToTOptimizer with the following configuration:")
+        print(f"LLM parameters: {llm_params}")
+        print(f"Modification prompt type: {modification_prompt_type}")
+        print(f"Initial evaluation prompt type: {initial_evaluation_prompt_type}")
+        print(f"Continous evaluation prompt type: {continous_evaluation_prompt_type}")
+        print(f"Problem: {problem}")
+        print(f"Fidelity type: {fidelity_type}")
+        print(f"Fidelity levels: {fidelity_levels}")
+        print(f"Population sizes: {population_sizes}")
+        print(f"Candidates to generate: {candidates_to_generate}")
+        print(f"Epochs: {epochs}")
 
     @staticmethod
     def create_candidate_from_dict(candidate_dict: Dict[str, Any]) -> Configuration:
@@ -317,7 +349,7 @@ class ToTOptimizer:
         for candidate, performance_prediction in zip(candidates, predicted_performances):
             if candidate not in self.history:
                 self.history[candidate] = []
-            self.history[candidate].append(performance_prediction)
+            self.history[candidate].add_performance_prediction(performance_prediction)
 
     def predict_performance_for_candidates_with_history(self, candidates: List[Configuration]) -> List[float]:
         """
@@ -354,7 +386,10 @@ class ToTOptimizer:
         Returns:
             List[float]: List of performance metrics for the configurations.
         """
-        performances = [self.problem(candidate, fidelity) for candidate in candidates]
+        performances = []
+        for candidate in tqdm(candidates):
+            performance = self.problem(candidate, fidelity, self.fidelity_type, self.epochs)
+            performances.append(performance)
 
         # add the evaluations to the history
         for candidate, performance in zip(candidates, performances):
@@ -374,15 +409,24 @@ class ToTOptimizer:
             Configuration: The best configuration found during optimization.
         """
         # generate initial configuration candidates
+        print("Starting optimization by generating initial candidates.")
         candidate_configurations = self.generate_initial_candidates()
+        print(f"Generated {len(candidate_configurations)} initial candidates.")
 
         # evaluate and rank the candidates using the LLM model
+        print("Predicting performance of initial candidates.")
         predicted_performances = self.predict_performance_for_candidates(candidate_configurations)
+        print("Predicted performances for initial candidates.")
 
         # filter out the candidates and train the model on the remaining candidates using the lowest fidelity
         sorted_candidates = sorted(zip(candidate_configurations, predicted_performances), key=lambda x: x[1])
         population = sorted_candidates[:self.initial_population_size]
+        print(f"Filtered out the best {len(population)} candidates.")
+        print(
+            f"Training on the best {len(population)} candidates using the lowest fidelity of {self.initial_fidelity} {self.fidelity_type}.")
+
         evaluation_results = self.evaluate_candidates([candidate for candidate, _ in population], self.initial_fidelity)
+        print("Evaluation done.")
 
         # go through the different fidelity levels, ask the LLM to modify the candidates, filter them and train on the
         # next fidelity level
@@ -391,15 +435,24 @@ class ToTOptimizer:
                 self.remaining_population_sizes,
                 self.remaining_candidates_to_generate
         ):
+            print(f"Starting optimization for fidelity level {fidelity} {self.fidelity_type}.")
+
             # generate modifications for candidates
+            print(f"Generating {candidates_to_generate} modifications.")
             candidate_configurations = self.generate_modifications_for_candidates(population, candidates_to_generate)
+            print(f"Generated {len(candidate_configurations)} modifications.")
 
             # evaluate and rank the candidates using the LLM model/BO
+            print("Predicting performances for the modifications.")
             predicted_performances = self.predict_performance_for_candidates_with_history(candidate_configurations)
+            print("Predicted performances for modifications.")
 
             # filter out the candidates and train the model on the remaining candidates using the next fidelity
             sorted_candidates = sorted(zip(candidate_configurations, predicted_performances), key=lambda x: x[1])
             population = sorted_candidates[:population_size]
+            print(f"Filtered out the best {len(population)} candidates.")
+            print(
+                f"Training on the best {len(population)} candidates using the fidelity of {fidelity} {self.fidelity_type}.")
             evaluation_results = self.evaluate_candidates([candidate for candidate, _ in population], fidelity)
 
         # save the best configuration and return it
@@ -407,5 +460,7 @@ class ToTOptimizer:
             [(candidate, evaluation) for candidate, evaluation in zip(population, evaluation_results)],
             key=lambda x: x[1])
         self.best_configuration = ordered_population[0][0]
+        print(f"Optimization finished. Best configuration: {self.best_configuration}.")
+        print(f"Performance: {ordered_population[0][1]}")
 
         return self.best_configuration

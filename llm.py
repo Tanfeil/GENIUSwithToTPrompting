@@ -21,8 +21,10 @@ from typing import List, Dict, Union
 from langchain_community.chat_models.ollama import ChatOllama
 from langchain_core.output_parsers.json import JsonOutputParser
 from langchain_core.prompts import ChatPromptTemplate
+from tqdm import tqdm
 
-from utils.helpers import function_calls_to_str, remove_comments_in_json
+from utils.helpers import function_calls_to_str, remove_comments_in_json, lowercase_true_false, \
+    remove_final_comma_in_json
 from utils.parsers import OperatorParser
 
 
@@ -129,79 +131,3 @@ def generate_chained_llm_response(prompt_inputs: List[Dict[str, str]], prompt_te
         responses.append(response)
 
     return responses
-
-
-def remove_comments_in_json(string):
-    """
-    Remove the comments in a json string.
-    Example:
-    ```json
-    {
-        "Anohter key": 3, // this is a comment
-        "Overall": 2
-    }
-    ```
-    Removes the comment after the "Another key" key.
-    :param string:
-    :return:
-    """
-    lines = string.split("\n")
-    # try to match the line to "key": value_without_quotes pattern
-    pattern = r'(\s*".*?":\s*?)(.*)(\s*?)(//.*)'
-    for i in range(len(lines)):
-        match = re.match(pattern, lines[i])
-        if match is not None:
-            lines[i] = match.group(1) + match.group(2) + match.group(3)
-    return "\n".join(lines)
-
-
-def lowercase_true_false(string: str) -> str:
-    """
-    Lowercases the "true" and "false" strings in the JSON.
-    """
-    return string.replace("True", "true").replace("False", "false")
-
-
-def remove_final_comma_in_json(string):
-    """
-    Remove the final comma in a json string, but only for the last row.
-    Example:
-    ```json
-    {
-        "Anohter key": 3,
-        "Overall": 2,
-    }
-    ```
-    Removes only the comma after the "Overall" key.
-    :param string:
-    :return:
-    """
-    pattern = r',\s*}\s*'
-    return re.sub(pattern, "\n}", string)
-
-
-def function_calls_to_str(function_calls: List[Tuple[str, Any]]) -> str:
-    """
-    Converts the function calls to a string representation.
-    """
-    return "\n".join(
-        [f"{i + 1}. {func_name}({format_args(args)}{format_kwargs(kwargs)})" for i, (func_name, (args, kwargs)) in
-         enumerate(function_calls)])
-
-
-def format_args(args: List[Any]) -> str:
-    """
-    Formats the arguments to a string.
-    """
-    if not args:
-        return ""
-    return ", ".join([str(arg) for arg in args])
-
-
-def format_kwargs(kwargs: Dict[str, Any]) -> str:
-    """
-    Formats the keyword arguments to a string.
-    """
-    if not kwargs:
-        return ""
-    return ", ".join([f"{key}={value}" for key, value in kwargs.items()])

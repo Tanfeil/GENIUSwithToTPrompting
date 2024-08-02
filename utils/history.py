@@ -106,3 +106,15 @@ class History:
             HistoryItem: The history item corresponding to the provided configuration.
         """
         return self.history[item]
+
+    def __contains__(self, item: Configuration):
+        """
+        Checks if a configuration is present in the history.
+
+        Args:
+            item (Configuration): The configuration to check.
+
+        Returns:
+            bool: True if the configuration is present in the history, False otherwise.
+        """
+        return item in self.history

@@ -7,7 +7,7 @@ import torch.nn as nn
 from torch.utils.data import DataLoader, Subset
 
 from dataset.datasets import load_dataset
-from tot_optimization import Configuration
+from utils.configurations import Configuration
 
 
 def train_model_with_fidelities(config: Configuration, fidelity: int, fidelity_type: str, epochs: int = None) -> float:
