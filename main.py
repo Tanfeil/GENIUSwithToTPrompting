@@ -63,7 +63,7 @@ if __name__ == "__main__":
         help="Number of tokens the model should generate."
     )
     argparser.add_argument(
-        "--generation_prompt", type=str, required=True, choices=["specific_persona", "general_persona"],
+        "-g", "--generation_prompt", type=str, required=True, choices=["specific_persona", "general_persona"],
         default="general_persona", help="Input prompt that defines the starting text for generation."
     )
     argparser.add_argument(
