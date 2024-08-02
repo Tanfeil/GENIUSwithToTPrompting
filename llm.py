@@ -8,11 +8,12 @@ from langchain_community.chat_models.ollama import ChatOllama
 from langchain_core.output_parsers.json import JsonOutputParser
 from langchain_core.output_parsers.list import NumberedListOutputParser
 from langchain_core.prompts import ChatPromptTemplate
-from tot_optimization import OperatorParser, function_calls_to_str
+from utils.helpers import function_calls_to_str
+from parsers import OperatorParser
 
 
 def init_ollama(
-        model: str = "mistral",
+        model: str = "llama3.1",
         temperature: float = 0,
         top_k: int = 40,
         top_p: float = 0.9,

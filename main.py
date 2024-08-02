@@ -1,4 +1,3 @@
-import argparse
 import sys
 from argparse import ArgumentParser, MetavarTypeHelpFormatter
 
@@ -6,11 +5,13 @@ from langchain_core.prompts import ChatPromptTemplate #requires python >=3.9
 
 from llm import init_ollama, generate_llm_response
 from retina_mnist_training import train_model
-from tot_optimization import ToTOptimizer
+from optimizer.tot_optimization import ToTOptimizer
 
-from prompts import generation_prompt_template1, generation_prompt_template2, modification_prompt_template_restricted, \
-    modification_prompt_template_unrestricted, modification_prompt_template_operators, evaluation_prompt_unrestricted, \
-    evaluation_prompt_restricted, continuous_evaluation_prompt_restricted, continuous_evaluation_prompt_unrestricted
+from prompts.evaluation import evaluation_prompt_restricted, evaluation_prompt_unrestricted, \
+    continuous_evaluation_prompt_restricted, continuous_evaluation_prompt_unrestricted
+from prompts.modification import modification_prompt_template_restricted, modification_prompt_template_unrestricted, \
+    modification_prompt_template_operators
+from prompts.generation import generation_prompt_template1, generation_prompt_template2
 
 
 def example_use_llm():
@@ -80,7 +81,7 @@ if __name__ == "__main__":
         help="Prompt for continuous evaluation of the modified texts.", choices=["restricted", "unrestricted"]
     )
     argparser.add_argument(
-        "-f", --fidelity_type", type=str, default="epochs", choices=["epochs", "batch_size", "dataset_size"],
+        "-f", "--fidelity_type", type=str, default="epochs", choices=["epochs", "batch_size", "dataset_size"],
         help="Type of fidelity evaluation, e.g., 'epochs' for the number of training runs."
     )
     argparser.add_argument(
