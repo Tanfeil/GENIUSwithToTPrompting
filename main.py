@@ -1,21 +1,46 @@
-import argparse
+"""
+This script is the main entry point for optimizing text generation using a language model (LLM) with various prompt templates.
+It initializes and configures the LLM, sets up prompt templates based on user input, and uses the ToTOptimizer to find the
+best configuration for text generation.
+
+Imports:
+- `sys` for system-specific parameters and functions.
+- `ArgumentParser`, `MetavarTypeHelpFormatter` from `argparse` for command-line argument parsing.
+- `ChatPromptTemplate` from `langchain_core.prompts` for managing prompt templates.
+- Functions from `llm`, `training.retina_mnist_training`, and `optimizer.tot_optimization` for LLM setup, model training,
+  and optimization.
+- Various prompt templates from `prompts.evaluation`, `prompts.modification`, and `prompts.generation` for different stages of
+  text generation and evaluation.
+
+Functions:
+- `example_use_llm`: Provides an example of how to use the Ollama LLM with a chat template to generate responses.
+"""
 import sys
 from argparse import ArgumentParser, MetavarTypeHelpFormatter
 
-from langchain_core.prompts import ChatPromptTemplate #requires python >=3.9
+from langchain_core.prompts import ChatPromptTemplate  # requires python >=3.9
 
 from llm import init_ollama, generate_llm_response
-from retina_mnist_training import train_model
-from tot_optimization import ToTOptimizer
-
-from prompts import generation_prompt_template1, generation_prompt_template2, modification_prompt_template_restricted, \
-    modification_prompt_template_unrestricted, modification_prompt_template_operators, evaluation_prompt_unrestricted, \
-    evaluation_prompt_restricted, continuous_evaluation_prompt_restricted, continuous_evaluation_prompt_unrestricted
+from optimizer.tot_optimization import ToTOptimizer
+from prompts.evaluation import evaluation_prompt_restricted, evaluation_prompt_unrestricted, \
+    continuous_evaluation_prompt_restricted, continuous_evaluation_prompt_unrestricted
+from prompts.generation import generation_prompt_template1, generation_prompt_template2
+from prompts.modification import modification_prompt_template_restricted, modification_prompt_template_unrestricted, \
+    modification_prompt_template_operators
+from training.retina_mnist_training import train_model
 
 
 def example_use_llm():
     """
-    This is an example of how to use the ollama llm with a chat template.
+    Demonstrates how to use the Ollama language model (LLM) with a defined chat template to generate responses.
+
+    This function sets up a simple prompt template, initializes the LLM, and generates responses based on the provided inputs.
+    It serves as an example of how to integrate and use the LLM in a practical scenario.
+
+    Example usage:
+        - Defines a prompt template with a system message and user prompt.
+        - Initializes the LLM with default parameters.
+        - Generates and prints responses for different topics.
     """
     # define a prompt template
     prompt_template = ChatPromptTemplate.from_messages([
@@ -80,7 +105,7 @@ if __name__ == "__main__":
         help="Prompt for continuous evaluation of the modified texts.", choices=["restricted", "unrestricted"]
     )
     argparser.add_argument(
-        "-f", --fidelity_type", type=str, default="epochs", choices=["epochs", "batch_size", "dataset_size"],
+        "-f", "--fidelity_type", type=str, default="epochs", choices=["epochs", "batch_size", "dataset_size"],
         help="Type of fidelity evaluation, e.g., 'epochs' for the number of training runs."
     )
     argparser.add_argument(

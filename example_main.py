@@ -10,25 +10,23 @@ import logging
 from pathlib import Path
 
 import torch
-
 from ConfigSpace import (
     Configuration,
     ConfigurationSpace,
     Integer,
     Constant,
 )
+from dask.distributed import get_worker
 from smac.facade.multi_fidelity_facade import MultiFidelityFacade as SMAC4MF
 from smac.intensifier.hyperband import Hyperband
 from smac.scenario import Scenario
 from torch.utils.data import DataLoader
 from torchinfo import summary
-from dask.distributed import get_worker
-
-from model.utils import get_config_for_module
-from model.cnn import Model, get_model_search_space
-from model.optimizer import get_optimizer, get_optimizer_search_space
 
 from dataset.datasets import load_dataset
+from model.cnn import Model, get_model_search_space
+from model.optimizer import get_optimizer, get_optimizer_search_space
+from model.utils import get_config_for_module
 
 logger = logging.getLogger(__name__)
 
