@@ -329,6 +329,8 @@ class ToTOptimizer:
             parser=parser
         )
 
+        evaluations = [e if e != {} else {"performance": 0.0} for e in evaluations]
+
         if evaluation_type == "unrestricted":
             evaluations = [Evaluation(e, weights={"performance_potential": 1.0}) for e in evaluations]
         else:

@@ -84,8 +84,11 @@ def generate_llm_response(prompt_inputs: List[Dict[str, str]], prompt_template: 
         response = lowercase_true_false(response)
         response = remove_final_comma_in_json(response)
         if parser is not None:
-            response = parser.invoke(response)
-            responses.append(response)
+            try:
+                response = parser.invoke(response)
+                responses.append(response)
+            except Exception:
+                responses.append({})
         else:
             responses.append(response)
 
@@ -122,10 +125,16 @@ def generate_chained_llm_response(prompt_inputs: List[Dict[str, str]], prompt_te
             response = remove_comments_in_json(response.content)
             response = lowercase_true_false(response)
             response = remove_final_comma_in_json(response)
-            response = parser.invoke(response)
+            try:
+                response = parser.invoke(response)
+            except Exception:
+                pass
             history += json.dumps(response) + "\n\n"
         else:
-            response = parser.invoke(response)
+            try:
+                response = parser.invoke(response)
+            except Exception:
+                pass
             history += function_calls_to_str(response) + "\n\n"
 
         responses.append(response)
