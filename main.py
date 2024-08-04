@@ -100,8 +100,8 @@ if __name__ == "__main__":
         default="general_persona", help="Input prompt that defines the starting text for generation."
     )
     argparser.add_argument(
-        "-i", "--initial_evaluation_prompt", type=str, choices=["restricted", "unrestricted"],
-        default="unrestricted", help="Prompt for the initial evaluation of the generated texts."
+        "-e", "--evaluation_prompt", type=str, choices=["restricted", "unrestricted"],
+        default="unrestricted", help="Prompt for the evaluation of the generated texts."
     )
     argparser.add_argument(
         "-m", "--modification_prompt", type=str,
@@ -153,7 +153,7 @@ if __name__ == "__main__":
     else:
         generation_prompt_template = generation_prompt_template2
 
-    if args.initial_evaluation_prompt == "restricted":
+    if args.evaluation_prompt == "restricted":
         initial_evaluation_prompt_template = evaluation_prompt_restricted
         continous_evaluation_prompt_template = continuous_evaluation_prompt_restricted
         evaluation_repair_template = repair_evaluation_prompt_restricted
@@ -183,11 +183,11 @@ if __name__ == "__main__":
         llm_params=llm_params,
         generation_prompt_template=generation_prompt_template,
         initial_evaluation_prompt_template=initial_evaluation_prompt_template,
-        initial_evaluation_prompt_type=args.initial_evaluation_prompt,
+        initial_evaluation_prompt_type=args.evaluation_prompt,
         modification_prompt_template=modification_prompt_template,
         modification_prompt_type="change_operators" if args.modification_prompt == "operator_modifications" else "full_config",
         continous_evaluation_prompt_template=continous_evaluation_prompt_template,
-        continous_evaluation_prompt_type=args.continous_evaluation_prompt,
+        continous_evaluation_prompt_type=args.evaluation_prompt,
         evaluation_repair_template=evaluation_repair_template,
         problem=train_model_with_fidelities,
         **optional_args
