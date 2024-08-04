@@ -42,6 +42,7 @@ For each candidate, provide your evaluation in the following JSON format:
     "efficiency": <score>, // integer from 1 (worst) to 10 (best)
     "robustness": <score> // integer from 1 (worst) to 10 (best)
 }}
+```
 """
 evaluation_prompt_restricted = ChatPromptTemplate.from_messages([
     ("system", system_message1),
@@ -70,6 +71,7 @@ For each candidate, provide your evaluation on a scale between 1 (lowest potenti
 {{
     "performance_potential": <score>, // integer from 1 to 10
 }}
+```
 """
 evaluation_prompt_unrestricted = ChatPromptTemplate.from_messages([
     ("system", system_message2),
@@ -111,6 +113,7 @@ For each candidate, provide your evaluation in the following JSON format:
     "efficiency": <score>, // integer from 1 (worst) to 10 (best)
     "robustness": <score> // integer from 1 (worst) to 10 (best)
 }}
+```
 """
 continuous_evaluation_prompt_restricted = ChatPromptTemplate.from_messages([
     ("system", system_message3),
@@ -145,6 +148,7 @@ For each candidate, provide your evaluation on a scale between 1 (lowest potenti
 {{
     "performance_potential": <score>, // integer from 1 to 10
 }}
+```
 """
 continuous_evaluation_prompt_unrestricted = ChatPromptTemplate.from_messages([
     ("system", system_message4),
