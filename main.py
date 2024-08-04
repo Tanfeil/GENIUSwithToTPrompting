@@ -17,9 +17,13 @@ Functions:
 """
 import sys
 from argparse import ArgumentParser, MetavarTypeHelpFormatter
+from pathlib import Path
 
+import torch
 from langchain_core.prompts import ChatPromptTemplate  # requires python >=3.9
+from torch.utils.data import DataLoader
 
+from dataset.datasets import load_dataset
 from llm import init_ollama, generate_llm_response
 from optimizer.tot_optimization import ToTOptimizer
 from prompts.evaluation import evaluation_prompt_restricted, evaluation_prompt_unrestricted, \
@@ -27,6 +31,7 @@ from prompts.evaluation import evaluation_prompt_restricted, evaluation_prompt_u
 from prompts.generation import generation_prompt_template1, generation_prompt_template2
 from prompts.modification import modification_prompt_template_restricted, modification_prompt_template_unrestricted, \
     modification_prompt_template_operators
+from prompts.repair import repair_evaluation_prompt_unrestricted, repair_evaluation_prompt_restricted
 from training.retina_mnist_training import train_model_with_fidelities
 
 
@@ -102,10 +107,6 @@ if __name__ == "__main__":
         help="Prompt that encourages modifications to the initially generated texts."
     )
     argparser.add_argument(
-        "-c", "--continous_evaluation_prompt", type=str, default="unrestricted",
-        help="Prompt for continuous evaluation of the modified texts.", choices=["restricted", "unrestricted"]
-    )
-    argparser.add_argument(
         "-f", "--fidelity_type", type=str, default="epochs", choices=["epochs", "batch_size", "dataset_size"],
         help="Type of fidelity evaluation, e.g., 'epochs' for the number of training runs."
     )
@@ -145,8 +146,12 @@ if __name__ == "__main__":
 
     if args.initial_evaluation_prompt == "restricted":
         initial_evaluation_prompt_template = evaluation_prompt_restricted
+        continous_evaluation_prompt_template = continuous_evaluation_prompt_restricted
+        evaluation_repair_template = repair_evaluation_prompt_restricted
     else:
         initial_evaluation_prompt_template = evaluation_prompt_unrestricted
+        continous_evaluation_prompt_template = continuous_evaluation_prompt_unrestricted
+        evaluation_repair_template = repair_evaluation_prompt_unrestricted
 
     if args.modification_prompt == "restricted":
         modification_prompt_template = modification_prompt_template_restricted
@@ -156,11 +161,6 @@ if __name__ == "__main__":
         modification_prompt_template = modification_prompt_template_operators
     else:
         sys.exit("Invalid modification prompt type")
-
-    if args.continous_evaluation_prompt == "restricted":
-        continous_evaluation_prompt_template = continuous_evaluation_prompt_restricted
-    else:
-        continous_evaluation_prompt_template = continuous_evaluation_prompt_unrestricted
 
     optional_args = {}
     if args.fidelity_levels is not None:
@@ -179,6 +179,7 @@ if __name__ == "__main__":
         modification_prompt_type="change_operators" if args.modification_prompt == "operator_modifications" else "full_config",
         continous_evaluation_prompt_template=continous_evaluation_prompt_template,
         continous_evaluation_prompt_type=args.continous_evaluation_prompt,
+        evaluation_repair_template=evaluation_repair_template,
         problem=train_model_with_fidelities,
         **optional_args
     )

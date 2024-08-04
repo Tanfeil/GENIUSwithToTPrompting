@@ -88,7 +88,7 @@ def generate_llm_response(prompt_inputs: List[Dict[str, str]], prompt_template: 
                 response = parser.invoke(response)
                 responses.append(response)
             except Exception:
-                responses.append({})
+                responses.append((response, "error"))
         else:
             responses.append(response)
 
@@ -133,9 +133,9 @@ def generate_chained_llm_response(prompt_inputs: List[Dict[str, str]], prompt_te
         else:
             try:
                 response = parser.invoke(response)
+                history += function_calls_to_str(response) + "\n\n"
             except Exception:
                 pass
-            history += function_calls_to_str(response) + "\n\n"
 
         responses.append(response)
 

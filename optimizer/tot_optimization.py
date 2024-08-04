@@ -63,6 +63,7 @@ class ToTOptimizer:
             continous_evaluation_prompt_template: ChatPromptTemplate,
             initial_evaluation_prompt_type: str,
             continous_evaluation_prompt_type: str,
+            evaluation_repair_template: ChatPromptTemplate,
             problem: Callable[[Configuration, int], float],
             fidelity_type: str = "epochs",
             fidelity_levels: Tuple[int] | List[int] = (2, 5, 10, 20),
@@ -82,6 +83,7 @@ class ToTOptimizer:
             continous_evaluation_prompt_template: ChatPromptTemplate used for continuous evaluation of candidates.
             initial_evaluation_prompt_type: Type of evaluation prompt for the initial optimization (either "restricted" or "unrestricted").
             continous_evaluation_prompt_type: Type of evaluation prompt for continuous optimization (either "restricted" or "unrestricted").
+            evaluation_repair_template: ChatPromptTemplate used for the json output repair of the performance evaluation.
             problem: Function that evaluates the performance of a configuration at a given fidelity level.
             fidelity_type: Type of fidelity for the optimization.
             fidelity_levels: List of fidelity levels to use for the optimization process.
@@ -104,6 +106,7 @@ class ToTOptimizer:
         self.modification_prompt_template = modification_prompt_template
         self.modification_prompt_type = modification_prompt_type
         self.continous_evaluation_prompt_template = continous_evaluation_prompt_template
+        self.evaluation_repair_template = evaluation_repair_template
         self.problem = problem
         self.epochs = epochs
         self.best_configuration = None
@@ -329,7 +332,15 @@ class ToTOptimizer:
             parser=parser
         )
 
-        evaluations = [e if e != {} else {"performance": 0.0} for e in evaluations]
+        for i in range(len(evaluations)):
+            e = evaluations[i]
+            if isinstance(e, tuple):
+                response = generate_llm_response({"output": e[0]}, self.llm, parser=parser)
+                if not isinstance(response, dict):
+                    evaluations[i] = {"performance": 0.0}
+                else:
+                    evaluations[i] = response
+
 
         if evaluation_type == "unrestricted":
             evaluations = [Evaluation(e, weights={"performance_potential": 1.0}) for e in evaluations]
