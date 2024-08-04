@@ -25,6 +25,25 @@ import torch
 from torch import nn as nn, optim
 
 
+DEFAULT_CONFIG = {
+    "conv_layer_channels": [64, 128, 256],
+    "conv_layer_kernel_sizes": [3, 3, 3],
+    "conv_layer_batch_norm": False,
+    "pooling_type": "none",
+    "fc_layer_units": [512, 128],
+    "learning_rate": 0.001,
+    "batch_size": 32,
+    "optimizer": "adam",
+    "dropout_rate": 0.5,
+    "beta1": 0.9,
+    "beta2": 0.999,
+    "amsgrad": False,
+    "momentum": 0,
+    "nesterov": False,
+    "weight_decay": 0
+}
+
+
 class Configuration:
     """
     Represents a machine learning model configuration.
@@ -57,15 +76,17 @@ class Configuration:
         Args:
             config_dict (dict): Dictionary containing configuration parameters.
         """
-        self.conv_layer_channels = config_dict["conv_layer_channels"]
-        self.conv_layer_kernel_sizes = config_dict["conv_layer_kernel_sizes"]
-        self.conv_layer_batch_norm = config_dict["conv_layer_batch_norm"]
-        self.pooling_type = config_dict["pooling_type"]
-        self.fc_layer_units = config_dict["fc_layer_units"]
-        self.learning_rate = config_dict["learning_rate"]
-        self.batch_size = config_dict["batch_size"]
-        self.optimizer = config_dict["optimizer"]
-        self.dropout_rate = config_dict["dropout_rate"]
+        # Access configuration values with defaults
+        self.conv_layer_channels = config_dict.get("conv_layer_channels", DEFAULT_CONFIG["conv_layer_channels"])
+        self.conv_layer_kernel_sizes = config_dict.get("conv_layer_kernel_sizes",
+                                                       DEFAULT_CONFIG["conv_layer_kernel_sizes"])
+        self.conv_layer_batch_norm = config_dict.get("conv_layer_batch_norm", DEFAULT_CONFIG["conv_layer_batch_norm"])
+        self.pooling_type = config_dict.get("pooling_type", DEFAULT_CONFIG["pooling_type"])
+        self.fc_layer_units = config_dict.get("fc_layer_units", DEFAULT_CONFIG["fc_layer_units"])
+        self.learning_rate = config_dict.get("learning_rate", DEFAULT_CONFIG["learning_rate"])
+        self.batch_size = config_dict.get("batch_size", DEFAULT_CONFIG["batch_size"])
+        self.optimizer = config_dict.get("optimizer", DEFAULT_CONFIG["optimizer"])
+        self.dropout_rate = config_dict.get("dropout_rate", DEFAULT_CONFIG["dropout_rate"])
 
         # Initialize optimizer-specific parameters
         self.beta1 = None
@@ -76,14 +97,14 @@ class Configuration:
 
         # Set the optimizer-specific parameters based on the chosen optimizer
         if self.optimizer in ["adam", "adamw"]:
-            self.beta1 = config_dict["beta1"]
-            self.beta2 = config_dict["beta2"]
-            self.amsgrad = config_dict["amsgrad"]
+            self.beta1 = config_dict.get("beta1", DEFAULT_CONFIG["beta1"])
+            self.beta2 = config_dict.get("beta2", DEFAULT_CONFIG["beta2"])
+            self.amsgrad = config_dict.get("amsgrad", DEFAULT_CONFIG["amsgrad"])
         elif self.optimizer == "sgd":
-            self.momentum = config_dict["momentum"]
-            self.nesterov = config_dict["nesterov"]
+            self.momentum = config_dict.get("momentum", DEFAULT_CONFIG["momentum"])
+            self.nesterov = config_dict.get("nesterov", DEFAULT_CONFIG["nesterov"])
 
-        self.weight_decay = config_dict["weight_decay"]
+        self.weight_decay = config_dict.get("weight_decay", DEFAULT_CONFIG["weight_decay"])
 
     def to_dict(self) -> dict:
         """
