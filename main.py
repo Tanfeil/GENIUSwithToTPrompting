@@ -18,7 +18,9 @@ Functions:
 import sys
 from argparse import ArgumentParser, MetavarTypeHelpFormatter
 from pathlib import Path
+import random
 
+import numpy as np
 import torch
 from langchain_core.prompts import ChatPromptTemplate  # requires python >=3.9
 from torch.utils.data import DataLoader
@@ -123,6 +125,13 @@ if __name__ == "__main__":
         help="Number of candidate texts to generate, e.g., as comma-separated values."
     )
     args = argparser.parse_args()
+
+    seed = 42
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)  # if you are using multi-GPU.
+    np.random.seed(seed)
+    random.seed(seed)
 
     llm_params = {
         "model": args.llm,
