@@ -78,7 +78,7 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
             images, labels = images.to(device), labels.to(device)
 
             # One hot encoding for the labels
-            one_hot_labels = nn.functional.one_hot(labels, num_classes=5).float().squeeze()
+            one_hot_labels = nn.functional.one_hot(labels.to(torch.int64), num_classes=5).float().squeeze()
 
             optimizer.zero_grad()
             outputs = model(images)
