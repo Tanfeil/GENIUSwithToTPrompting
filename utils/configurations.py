@@ -445,6 +445,6 @@ class Configuration:
             Configuration: The new configuration with the applied changes.
         """
         new_config = Configuration(config.to_dict())
-        for operator, args, kwargs in change_operators:
+        for operator, (args, kwargs) in change_operators:
             getattr(new_config, operator)(*args, **kwargs)
         return new_config
