@@ -209,7 +209,7 @@ class ToTOptimizer:
         else:
             raise ValueError(f"Invalid modification prompt type: {self.modification_prompt_type}")
 
-        number_of_modifications_per_candidate = math.ceil(candidates_to_generate // len(candidates))
+        number_of_modifications_per_candidate = math.ceil(candidates_to_generate / len(candidates))
         generated_modified_configurations = []
         for candidate in candidates:
             inputs = []
