@@ -280,6 +280,9 @@ class Configuration:
             new_filter_sizes (List[int]): List of new filter sizes for the convolutional layers.
             **kwargs: Additional arguments (ignored).
         """
+        # handle nested list
+        if isinstance(new_filter_sizes[0], list):
+            new_filter_sizes = new_filter_sizes[0]
         if len(new_filter_sizes) != len(self.conv_layer_kernel_sizes):
             return  # Do nothing if the lengths do not match
         self.conv_layer_channels = new_filter_sizes

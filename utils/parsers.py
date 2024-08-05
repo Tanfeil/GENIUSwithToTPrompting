@@ -76,7 +76,7 @@ class OperatorParser:
                         if isinstance(arg, ast.Constant):
                             args.append(arg.value)
                         elif isinstance(arg, ast.List):
-                            args.append([elt.value for elt in arg.elts])
+                            args.append(convert_ast_list_to_python_list(arg))
                         elif isinstance(arg, ast.Dict):
                             args.append({key.value: value.value for key, value in zip(arg.keys, arg.values)})
 
@@ -88,3 +88,23 @@ class OperatorParser:
                 continue
 
         return function_calls
+
+
+def convert_ast_list_to_python_list(ast_node):
+    if isinstance(ast_node, ast.List):
+        return [convert_ast_node_to_value(element) for element in ast_node.elts]
+    else:
+        raise ValueError("Provided node is not an AST List")
+
+
+def convert_ast_node_to_value(ast_node):
+    if isinstance(ast_node, ast.Constant):
+        return ast_node.value
+    elif isinstance(ast_node, ast.Num):  # For older Python versions
+        return ast_node.n
+    elif isinstance(ast_node, ast.Str):  # For older Python versions
+        return ast_node.s
+    elif isinstance(ast_node, ast.List):
+        return convert_ast_list_to_python_list(ast_node)
+    else:
+        raise TypeError(f"Unsupported AST node type: {type(ast_node)}")
