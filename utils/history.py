@@ -129,7 +129,7 @@ class History:
             path (str): The path to save the history to.
         """
         history_dict = {
-            str(config): {"origin": item.origin, "parent": str(item.parent.configuration) if item.parent else None,
+            str(config): {"origin": item.origin, "parent": str(item.parent) if item.parent else None,
                           "performances": item.performances, "performance_predictions": item.performance_predictions}
             for config, item in self.history.items()}
         with open(path, "w") as f:
