@@ -339,7 +339,7 @@ class ToTOptimizer:
         for i in range(len(evaluations)):
             e = evaluations[i]
             if isinstance(e, tuple):
-                response = generate_llm_response({"output": e[0]}, self.llm, parser=parser)
+                response = generate_llm_response([{"output": e[0]}], self.evaluation_repair_template, self.llm, parser=parser)[0]
                 if not isinstance(response, dict):
                     evaluations[i] = {"performance": 0.0}
                 else:
