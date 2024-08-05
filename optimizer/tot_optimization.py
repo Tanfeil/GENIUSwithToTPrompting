@@ -13,6 +13,7 @@ Dependencies:
 
 from __future__ import annotations
 
+import math
 from typing import Dict, Any, List, Tuple, Callable
 
 import wandb
@@ -208,10 +209,10 @@ class ToTOptimizer:
         else:
             raise ValueError(f"Invalid modification prompt type: {self.modification_prompt_type}")
 
-        inputs = []
-        number_of_modifications_per_candidate = candidates_to_generate // len(candidates)
+        number_of_modifications_per_candidate = math.ceil(candidates_to_generate // len(candidates))
         generated_modified_configurations = []
         for candidate in candidates:
+            inputs = []
             history = self.collect_history_for_candidate(candidate)
 
             trace = self.build_trace_string_from_history(history)
