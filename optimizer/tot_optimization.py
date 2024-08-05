@@ -482,4 +482,7 @@ class ToTOptimizer:
         print(f"Optimization finished. Best configuration: {self.best_configuration}.")
         print(f"Performance: {ordered_population[0][1]}")
 
+        # save the history as a json file for further analysis
+        self.history.save("history.json")
+
         return self.best_configuration

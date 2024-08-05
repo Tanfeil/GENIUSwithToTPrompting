@@ -110,4 +110,7 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
             _, predicted = torch.max(outputs, 1)
             val_acc += (predicted == labels.squeeze()).sum().item()
 
-    return val_acc / len(val_loader.dataset)
+    val_acc = val_acc / len(val_loader.dataset)
+    print(f'Validation Accuracy: {val_acc:.2f}%')
+
+    return val_acc

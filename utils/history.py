@@ -12,6 +12,8 @@ Imports:
 
 from __future__ import annotations
 
+import json
+
 from utils.configurations import Configuration
 
 
@@ -118,3 +120,17 @@ class History:
             bool: True if the configuration is present in the history, False otherwise.
         """
         return item in self.history
+
+    def save(self, path):
+        """
+        Saves the history to a json file.
+
+        Args:
+            path (str): The path to save the history to.
+        """
+        history_dict = {
+            str(config): {"origin": item.origin, "parent": str(item.parent.configuration) if item.parent else None,
+                          "performances": item.performances, "performance_predictions": item.performance_predictions}
+            for config, item in self.history.items()}
+        with open(path, "w") as f:
+            json.dump(history_dict, f, indent=4)
