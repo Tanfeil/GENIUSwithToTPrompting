@@ -234,6 +234,9 @@ class Configuration:
 
         # Add convolutional layers
         for out_channels, kernel_size in zip(self.conv_layer_channels, self.conv_layer_kernel_sizes):
+            if kernel_size > current_size:
+                break # Skip if kernel size is larger than current size
+
             layers.append(nn.Conv2d(input_channels, out_channels, kernel_size))
             if self.conv_layer_batch_norm:
                 layers.append(nn.BatchNorm2d(out_channels))
