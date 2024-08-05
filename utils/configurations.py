@@ -76,6 +76,10 @@ class Configuration:
         Args:
             config_dict (dict): Dictionary containing configuration parameters.
         """
+
+        if not isinstance(config_dict, dict):
+            config_dict = {}
+
         # Access configuration values with defaults
         self.conv_layer_channels = config_dict.get("conv_layer_channels", DEFAULT_CONFIG["conv_layer_channels"])
         self.conv_layer_kernel_sizes = config_dict.get("conv_layer_kernel_sizes",
@@ -105,6 +109,10 @@ class Configuration:
             self.nesterov = config_dict.get("nesterov", DEFAULT_CONFIG["nesterov"])
 
         self.weight_decay = config_dict.get("weight_decay", DEFAULT_CONFIG["weight_decay"])
+
+        for key in DEFAULT_CONFIG:
+            if not isinstance(getattr(self, key), type(DEFAULT_CONFIG[key])):
+                setattr(self, key, DEFAULT_CONFIG[key])
 
     def to_dict(self) -> dict:
         """
