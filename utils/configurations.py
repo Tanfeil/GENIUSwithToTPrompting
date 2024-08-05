@@ -38,7 +38,7 @@ DEFAULT_CONFIG = {
     "beta1": 0.9,
     "beta2": 0.999,
     "amsgrad": False,
-    "momentum": 0,
+    "momentum": 0.9,
     "nesterov": False,
     "weight_decay": 0
 }
