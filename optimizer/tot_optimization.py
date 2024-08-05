@@ -70,6 +70,7 @@ class ToTOptimizer:
             fidelity_levels: Tuple[int] | List[int] = (2, 5, 10, 20),
             population_sizes: Tuple[int] | List[int] = (100, 40, 10, 5),
             candidates_to_generate: Tuple[int] | List[int] = (150, 60, 20, 10),
+            num_parents_to_use: int = 1,
             epochs: int = 20,
     ):
         """
@@ -90,6 +91,7 @@ class ToTOptimizer:
             fidelity_levels: List of fidelity levels to use for the optimization process.
             population_sizes: List of population sizes to use at each fidelity level.
             candidates_to_generate: List of numbers of candidates to generate at each fidelity level.
+            num_parents_to_use: Number of parents to use for generating modifications.
             epochs: Number of epochs to train the model for if the fidelity type is not 'epochs'.
         """
         # save the parameters
@@ -108,6 +110,7 @@ class ToTOptimizer:
         self.modification_prompt_type = modification_prompt_type
         self.continous_evaluation_prompt_template = continous_evaluation_prompt_template
         self.evaluation_repair_template = evaluation_repair_template
+        self.num_parents_to_use = num_parents_to_use
         self.problem = problem
         self.epochs = epochs
         self.best_configuration = None
@@ -209,9 +212,9 @@ class ToTOptimizer:
         else:
             raise ValueError(f"Invalid modification prompt type: {self.modification_prompt_type}")
 
-        number_of_modifications_per_candidate = math.ceil(candidates_to_generate / len(candidates))
+        number_of_modifications_per_candidate = math.ceil(candidates_to_generate / self.num_parents_to_use)
         generated_modified_configurations = []
-        for candidate in candidates:
+        for candidate in candidates[:self.num_parents_to_use]:
             inputs = []
             history = self.collect_history_for_candidate(candidate)
 

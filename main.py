@@ -124,6 +124,10 @@ if __name__ == "__main__":
         "--candidates_to_generate", type=str, default=None,
         help="Number of candidate texts to generate, e.g., as comma-separated values."
     )
+    argparser.add_argument(
+        "--num_parents_to_use", type=int, default=2,
+        help="Number of parents to use for generating new candidates."
+    )
     args = argparser.parse_args()
 
     seed = 42
@@ -189,6 +193,7 @@ if __name__ == "__main__":
         continous_evaluation_prompt_template=continous_evaluation_prompt_template,
         continous_evaluation_prompt_type=args.evaluation_prompt,
         evaluation_repair_template=evaluation_repair_template,
+        num_parents_to_use=args.num_parents_to_use,
         problem=train_model_with_fidelities,
         **optional_args
     )
@@ -196,3 +201,19 @@ if __name__ == "__main__":
     optimizer.optimize()
 
     print(optimizer.best_configuration)
+
+    model = optimizer.best_configuration.create_pytorch_model(input_size=(28, 28))
+
+    i, b, train_set, val_set, test_set = load_dataset(Path("./data"), "retinamnist")
+    test_loader = DataLoader(test_set, batch_size=32, shuffle=False)
+    # Validation
+    model.eval()
+    test_acc = 0
+    with torch.no_grad():
+        for images, labels in test_loader:
+            images, labels = images.to("cpu"), labels.to("cpu")
+
+            outputs = model(images)
+            _, predicted = torch.max(outputs, 1)
+            test_acc += (predicted == labels.squeeze()).sum().item()
+    print(test_acc / len(test_loader.dataset))
