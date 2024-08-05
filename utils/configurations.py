@@ -18,12 +18,14 @@ Imports:
 
 from __future__ import annotations
 
+import ast
 import json
 from typing import List, Dict, Any, Tuple
 
 import torch
 from torch import nn as nn, optim
 
+from utils.parsers import convert_ast_list_to_python_list
 
 DEFAULT_CONFIG = {
     "conv_layer_channels": [64, 128, 256],
@@ -280,6 +282,8 @@ class Configuration:
             new_filter_sizes (List[int]): List of new filter sizes for the convolutional layers.
             **kwargs: Additional arguments (ignored).
         """
+        if isinstance(new_filter_sizes, ast.List):
+            new_filter_sizes = convert_ast_list_to_python_list(new_filter_sizes)
         # handle nested list
         if isinstance(new_filter_sizes[0], list):
             new_filter_sizes = new_filter_sizes[0]
@@ -295,6 +299,8 @@ class Configuration:
             new_kernel_sizes (List[int]): List of new kernel sizes for the convolutional layers.
             **kwargs: Additional arguments (ignored).
         """
+        if isinstance(new_kernel_sizes, ast.List):
+            new_kernel_sizes = convert_ast_list_to_python_list(new_kernel_sizes)
         if len(new_kernel_sizes) != len(self.conv_layer_channels):
             return  # Do nothing if the lengths do not match
         self.conv_layer_kernel_sizes = new_kernel_sizes
@@ -362,6 +368,8 @@ class Configuration:
             list_of_unit_numbers (List[int]): List of new unit numbers for the fully connected layers.
             **kwargs: Additional arguments (ignored).
         """
+        if isinstance(list_of_unit_numbers, ast.List):
+            new_kernel_sizes = convert_ast_list_to_python_list(list_of_unit_numbers)
         self.fc_layer_units = list_of_unit_numbers
 
     def add_fully_connected_layer(self, number_of_units: int, **kwargs):
