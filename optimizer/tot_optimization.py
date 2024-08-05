@@ -239,6 +239,9 @@ class ToTOptimizer:
             for modified_candidate in modified_candidates:
                 self.history.add_item(modified_candidate, "modification", candidate)
 
+            if len(generated_modified_configurations) >= candidates_to_generate:
+                break
+
         return generated_modified_configurations
 
     def build_trace_string_from_history(self, history) -> str:
