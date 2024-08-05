@@ -31,13 +31,21 @@ def train_model_with_fidelities(config: Configuration, fidelity: float, fidelity
     if fidelity_type == "epochs":
         if not isinstance(fidelity, int) and not fidelity.is_integer():
            raise ValueError("Epochs needs to be a whole number.")
-        return train_model(model, optimizer, train_dataset, val_dataset, epochs=fidelity)
+        try:
+            return train_model(model, optimizer, train_dataset, val_dataset, epochs=fidelity)
+        except Exception as e:
+            print(e)
+            return 0.0
     elif fidelity_type == "dataset_size":
         if not 0.0 <= fidelity <= 1.0:
             raise ValueError("dataset_fraction needs to be between 0.0 and 1.0")
         if epochs is None:
             raise ValueError("Number of epochs must be provided when using dataset size fidelity.")
-        return train_model(model, optimizer, train_dataset, val_dataset, dataset_fraction=fidelity, epochs=epochs)
+        try:
+            return train_model(model, optimizer, train_dataset, val_dataset, dataset_fraction=fidelity, epochs=epochs)
+        except Exception as e:
+            print(e)
+            return 0.0
 
 
 def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fraction=1.0, batch_size=32):
