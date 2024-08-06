@@ -416,7 +416,7 @@ class ToTOptimizer:
 
         # log the performance of the candidates to wandb
         for candidate, performance in zip(candidates, performances):
-            wandb.log({str(candidate): performance})
+            wandb.log({str(candidate): performance[0], "training_acc": performance[1], "validation_acc": performance[0]})
 
         # remove the train accuracy
         performances = [p[0] for p in performances]
