@@ -26,6 +26,7 @@ def train_model_with_fidelities(config: Configuration, fidelity: float, fidelity
 
     # train the model using the given configuration
     model = config.create_pytorch_model(input_size=(28, 28))
+    print(config)
     optimizer = config.create_optimizer(model)
 
     if fidelity_type == "epochs":
