@@ -93,7 +93,7 @@ def performances_to_str(performances: List[Tuple[float, int]], fidelity_type) ->
         str: A string representation of the performances, each formatted as "Accuracy performance at fidelity: fidelity fidelity_type".
     """
     return "\n".join(
-        [f"Accuracy {performance} at fidelity: {fidelity} {fidelity_type}"
+        [f"Train Accuracy: {performance[1]}, Validation Accuracy: {performance[0]} at fidelity: {fidelity} {fidelity_type}"
          for performance, fidelity in performances]
     )
 

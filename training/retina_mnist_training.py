@@ -121,4 +121,4 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
     val_acc = val_acc / len(val_loader.dataset)
     print(f'Validation Accuracy: {val_acc:.2f}%')
 
-    return val_acc
+    return val_acc, train_acc

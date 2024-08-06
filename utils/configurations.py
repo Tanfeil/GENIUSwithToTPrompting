@@ -435,12 +435,12 @@ class Configuration:
         """
         self.optimizer = new_optimizer
         if new_optimizer in ["adam", "adamw"]:
-            self.beta1 = dict_of_hyperparameters_of_optimizer["beta1"]
-            self.beta2 = dict_of_hyperparameters_of_optimizer["beta2"]
-            self.amsgrad = dict_of_hyperparameters_of_optimizer["amsgrad"]
+            self.beta1 = dict_of_hyperparameters_of_optimizer.get("beta1", DEFAULT_CONFIG["beta1"])
+            self.beta2 = dict_of_hyperparameters_of_optimizer.get("beta2", DEFAULT_CONFIG["beta2"])
+            self.amsgrad = dict_of_hyperparameters_of_optimizer.get("amsgrad", DEFAULT_CONFIG["amsgrad"])
         elif new_optimizer == "sgd":
-            self.momentum = dict_of_hyperparameters_of_optimizer["momentum"]
-            self.nesterov = dict_of_hyperparameters_of_optimizer["nesterov"]
+            self.momentum = dict_of_hyperparameters_of_optimizer.get("momentum", DEFAULT_CONFIG["momentum"])
+            self.nesterov = dict_of_hyperparameters_of_optimizer.get("nesterov", DEFAULT_CONFIG["nesterov"])
 
     @staticmethod
     def apply_change_operators(config: Configuration, change_operators: List[Tuple[str, List[Any], Dict[str, Any]]]):

@@ -348,7 +348,6 @@ class ToTOptimizer:
                 else:
                     evaluations[i] = response
 
-
         if evaluation_type == "unrestricted":
             evaluations = [Evaluation(e, weights={"performance_potential": 1.0}) for e in evaluations]
         else:
@@ -418,6 +417,9 @@ class ToTOptimizer:
         # log the performance of the candidates to wandb
         for candidate, performance in zip(candidates, performances):
             wandb.log({str(candidate): performance})
+
+        # remove the train accuracy
+        performances = [p[0] for p in performances]
 
         return performances
 
