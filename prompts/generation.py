@@ -54,7 +54,7 @@ These are the candidates that are going to be evaluated soon already:
 {history}
 ---
 
-Please provide a configuration for the next candidate that is divers from the other ones but also promising in terms of performance.
+Please provide a configuration for the next candidate that is divers from the other ones but also promising in terms of performance. Don't repeat any of the configurations above (change at least one value).
 """
 generation_prompt_template1 = ChatPromptTemplate.from_messages([
     ("system", system_message1),
@@ -104,7 +104,7 @@ These are the candidates that are going to be evaluated soon already:
 {history}
 ---
 
-Please provide a configuration for the next candidate that is divers from the other ones but also promising in terms of performance.
+Please provide a configuration for the next candidate that is divers from the other ones but also promising in terms of performance. Don't repeat any of the configurations above (change at least one value).
 """
 generation_prompt_template2 = ChatPromptTemplate.from_messages([
     ("system", system_message2),
