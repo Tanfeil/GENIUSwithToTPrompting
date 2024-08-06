@@ -25,6 +25,7 @@ from typing import List, Dict, Any, Tuple
 import torch
 from torch import nn as nn, optim
 
+from utils.helpers import set_seed
 from utils.parsers import convert_ast_list_to_python_list
 
 DEFAULT_CONFIG = {
@@ -228,6 +229,7 @@ class Configuration:
         Returns:
             nn.Sequential: The constructed PyTorch model.
         """
+        set_seed(42)
         layers = []
         input_channels = 3  # Assuming RGB images as input
 

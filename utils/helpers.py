@@ -16,8 +16,12 @@ Imports:
 
 from __future__ import annotations
 
+import random
 import re
 from typing import List, Tuple, Any, Dict
+
+import numpy as np
+import torch
 
 
 def function_calls_to_str(function_calls: List[Tuple[str, Any]]) -> str:
@@ -93,8 +97,9 @@ def performances_to_str(performances: List[Tuple[float, int]], fidelity_type) ->
         str: A string representation of the performances, each formatted as "Accuracy performance at fidelity: fidelity fidelity_type".
     """
     return "\n".join(
-        [f"Train Accuracy: {performance[1]}, Validation Accuracy: {performance[0]} at fidelity: {fidelity} {fidelity_type}"
-         for performance, fidelity in performances]
+        [
+            f"Train Accuracy: {performance[1]}, Validation Accuracy: {performance[0]} at fidelity: {fidelity} {fidelity_type}"
+            for performance, fidelity in performances]
     )
 
 
@@ -166,3 +171,13 @@ def remove_final_comma_in_json(string):
     """
     pattern = r',\s*}\s*'
     return re.sub(pattern, "\n}", string)
+
+
+def set_seed(seed):
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)  # if using multi-GPU
+    np.random.seed(seed)
+    random.seed(seed)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
