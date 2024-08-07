@@ -207,17 +207,15 @@ class Configuration:
         Returns:
             torch.optim.Optimizer: The created optimizer.
         """
-        if self.optimizer == "adam":
-            return optim.Adam(model.parameters(), lr=self.learning_rate, betas=(self.beta1, self.beta2),
-                              weight_decay=self.weight_decay, amsgrad=self.amsgrad)
+        if self.optimizer == "sgd":
+            return optim.SGD(model.parameters(), lr=self.learning_rate, momentum=self.momentum, nesterov=self.nesterov,
+                              weight_decay=self.weight_decay)
         elif self.optimizer == "adamw":
             return optim.AdamW(model.parameters(), lr=self.learning_rate, betas=(self.beta1, self.beta2),
                                weight_decay=self.weight_decay, amsgrad=self.amsgrad)
-        elif self.optimizer == "sgd":
-            return optim.SGD(model.parameters(), lr=self.learning_rate, momentum=self.momentum, nesterov=self.nesterov,
-                             weight_decay=self.weight_decay)
         else:
-            raise ValueError(f"Invalid optimizer: {self.optimizer}")
+            return optim.Adam(model.parameters(), lr=self.learning_rate, betas=(self.beta1, self.beta2),
+                              weight_decay=self.weight_decay, amsgrad=self.amsgrad)
 
     def create_pytorch_model(self, input_size=(28, 28)):
         """
