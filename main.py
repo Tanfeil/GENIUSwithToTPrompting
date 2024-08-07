@@ -211,11 +211,12 @@ if __name__ == "__main__":
     print(optimizer.best_configuration)
 
     model = optimizer.best_configuration.create_pytorch_model(input_size=(28, 28))
+    model_optimizer = optimizer.best_configuration.create_optimizer(model)
 
     i, b, train_set, val_set, test_set = load_dataset(Path("./data"), "retinamnist")
 
     # train the model using the best configuration
-    model, val_acc, train_acc = train_model(model, optimizer, train_set, val_set, 20, return_best_model=True)
+    model, val_acc, train_acc = train_model(model, model_optimizer, train_set, val_set, 20, return_best_model=True)
 
     test_loader = DataLoader(test_set, batch_size=32, shuffle=False)
     # Validation
