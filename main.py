@@ -125,7 +125,7 @@ if __name__ == "__main__":
         help="Number of candidate texts to generate, e.g., as comma-separated values."
     )
     argparser.add_argument(
-        "--num_parents_to_use", type=int, default=2,
+        "--num_parents_to_use", type=int, default=3,
         help="Number of parents to use for generating new candidates."
     )
     argparser.add_argument(

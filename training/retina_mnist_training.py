@@ -64,11 +64,13 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
     Returns:
         Accuracy of the model on the validation dataset.
     """
+    _, _, _, _, test_set = load_dataset(Path("./data"), "retinamnist")
     # Create DataLoader for training and validation datasets
     subset_size = int(len(train_dataset) * dataset_fraction)
     train_subset = Subset(train_dataset, list(range(subset_size)))
     train_loader = DataLoader(train_subset, batch_size=batch_size, shuffle=True)
     val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False)
+    test_loader = DataLoader(test_set, batch_size=batch_size, shuffle=False) # to understand the relation between the training and validation accuracy not for optimization
 
     # Define loss function and optimizer
     criterion = nn.CrossEntropyLoss()
@@ -107,7 +109,6 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
         train_loss /= len(train_loader)
         train_acc = 100 * correct / total
 
-
         # Validation
         model.eval()
         val_acc = 0
@@ -120,9 +121,23 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
                 val_acc += (predicted == labels.squeeze()).sum().item()
 
         val_acc = val_acc / len(val_loader.dataset)
+
+        # Test
+        model.eval()
+        test_acc = 0
+        with torch.no_grad():
+            for images, labels in test_loader:
+                images, labels = images.to(device), labels.to(device)
+
+                outputs = model(images)
+                _, predicted = torch.max(outputs, 1)
+                test_acc += (predicted == labels.squeeze()).sum().item()
+
+        test_acc = test_acc / len(test_loader.dataset)
+
         # Update the tqdm progress bar with epoch information
         tqdm.write(
-            f'Epoch {epoch + 1}/{epochs}, Training Loss: {train_loss:.4f}, Training Accuracy: {train_acc:.2f}%, Validation Accuracy: {val_acc * 100:.2f}%')
+            f'Epoch {epoch + 1}/{epochs}, Training Loss: {train_loss:.4f}, Training Accuracy: {train_acc:.2f}%, Validation Accuracy: {val_acc * 100:.2f}%, Test Accuracy: {test_acc * 100:.2f}%')
 
         if val_acc > best_val_acc:
             best_val_acc = val_acc
