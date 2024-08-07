@@ -49,7 +49,7 @@ def train_model_with_fidelities(config: Configuration, fidelity: float, fidelity
             return 0.0, 0.0
 
 
-def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fraction=1.0, batch_size=32):
+def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fraction=1.0, batch_size=32, return_best_model=False):
     """
     Train the given model on the training dataset and evaluate it on the validation dataset.
 
@@ -79,6 +79,7 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
 
     best_val_acc = 0
     training_acc_at_best_val = 0
+    best_model = None
     for epoch in tqdm(range(epochs), desc="Training", unit="epoch"):
         model.train()
         train_loss = 0
@@ -126,6 +127,11 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
         if val_acc > best_val_acc:
             best_val_acc = val_acc
             training_acc_at_best_val = train_acc
+            best_model = model.state_dict()
+
+    if return_best_model:
+        model.load_state_dict(best_model)
+        return model, best_val_acc, training_acc_at_best_val
 
     print(f"Train Accuracy: {training_acc_at_best_val}, Validation Accuracy: {best_val_acc} at fidelity: {epochs}")
     return best_val_acc, training_acc_at_best_val

@@ -34,7 +34,7 @@ from prompts.generation import generation_prompt_template1, generation_prompt_te
 from prompts.modification import modification_prompt_template_restricted, modification_prompt_template_unrestricted, \
     modification_prompt_template_operators
 from prompts.repair import repair_evaluation_prompt_unrestricted, repair_evaluation_prompt_restricted
-from training.retina_mnist_training import train_model_with_fidelities
+from training.retina_mnist_training import train_model_with_fidelities, train_model
 
 
 def example_use_llm():
@@ -205,6 +205,10 @@ if __name__ == "__main__":
     model = optimizer.best_configuration.create_pytorch_model(input_size=(28, 28))
 
     i, b, train_set, val_set, test_set = load_dataset(Path("./data"), "retinamnist")
+
+    # train the model using the best configuration
+    model, val_acc, train_acc = train_model(model, optimizer, train_set, val_set, 20, return_best_model=True)
+
     test_loader = DataLoader(test_set, batch_size=32, shuffle=False)
     # Validation
     model.eval()
@@ -216,4 +220,9 @@ if __name__ == "__main__":
             outputs = model(images)
             _, predicted = torch.max(outputs, 1)
             test_acc += (predicted == labels.squeeze()).sum().item()
-    print(test_acc / len(test_loader.dataset))
+    test_acc = test_acc / len(test_set)
+
+    print(f"Best configuration: {optimizer.best_configuration}")
+    print(f"Training accuracy: {train_acc}")
+    print(f"Validation accuracy: {val_acc}")
+    print(f"Test accuracy: {test_acc}")
