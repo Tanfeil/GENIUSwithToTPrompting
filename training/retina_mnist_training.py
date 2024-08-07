@@ -122,11 +122,11 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
         val_acc = val_acc / len(val_loader.dataset)
         # Update the tqdm progress bar with epoch information
         tqdm.write(
-            f'Epoch {epoch + 1}/{epochs}, Training Loss: {train_loss:.4f}, Training Accuracy: {train_acc:.2f}%, Validation Accuracy: {val_acc:.2f}%')
+            f'Epoch {epoch + 1}/{epochs}, Training Loss: {train_loss:.4f}, Training Accuracy: {train_acc:.2f}%, Validation Accuracy: {val_acc * 100:.2f}%')
 
         if val_acc > best_val_acc:
             best_val_acc = val_acc
-            training_acc_at_best_val = train_acc
+            training_acc_at_best_val = train_acc / 100
             best_model = model.state_dict()
 
     if return_best_model:
