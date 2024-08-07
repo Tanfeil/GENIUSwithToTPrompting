@@ -77,6 +77,8 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
     # device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     device = torch.device('cpu')  # only cpu training is allowed
 
+    best_val_acc = 0
+    training_acc_at_best_val = 0
     for epoch in tqdm(range(epochs), desc="Training", unit="epoch"):
         model.train()
         train_loss = 0
@@ -104,22 +106,26 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
         train_loss /= len(train_loader)
         train_acc = 100 * correct / total
 
+
+        # Validation
+        model.eval()
+        val_acc = 0
+        with torch.no_grad():
+            for images, labels in val_loader:
+                images, labels = images.to(device), labels.to(device)
+
+                outputs = model(images)
+                _, predicted = torch.max(outputs, 1)
+                val_acc += (predicted == labels.squeeze()).sum().item()
+
+        val_acc = val_acc / len(val_loader.dataset)
         # Update the tqdm progress bar with epoch information
         tqdm.write(
-            f'Epoch {epoch + 1}/{epochs}, Training Loss: {train_loss:.4f}, Training Accuracy: {train_acc:.2f}%')
+            f'Epoch {epoch + 1}/{epochs}, Training Loss: {train_loss:.4f}, Training Accuracy: {train_acc:.2f}%, Validation Accuracy: {val_acc:.2f}%')
 
-    # Validation
-    model.eval()
-    val_acc = 0
-    with torch.no_grad():
-        for images, labels in val_loader:
-            images, labels = images.to(device), labels.to(device)
+        if val_acc > best_val_acc:
+            best_val_acc = val_acc
+            training_acc_at_best_val = train_acc
 
-            outputs = model(images)
-            _, predicted = torch.max(outputs, 1)
-            val_acc += (predicted == labels.squeeze()).sum().item()
-
-    val_acc = val_acc / len(val_loader.dataset)
-    print(f'Validation Accuracy: {val_acc:.2f}%')
-
-    return val_acc, train_acc
+    print(f"Train Accuracy: {training_acc_at_best_val}, Validation Accuracy: {best_val_acc} at fidelity: {epochs}")
+    return best_val_acc, training_acc_at_best_val

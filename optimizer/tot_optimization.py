@@ -113,7 +113,7 @@ class ToTOptimizer:
         self.num_parents_to_use = num_parents_to_use
         self.problem = problem
         self.epochs = epochs
-        self.best_configuration = None
+        self.top_3_candidates = []
 
         # initialize the LLM model
         self.llm = init_ollama(**llm_params)
@@ -421,6 +421,21 @@ class ToTOptimizer:
         # remove the train accuracy
         performances = [p[0] for p in performances]
 
+        # update the top 3 candidates
+        for candidate, performance in zip(candidates, performances):
+            if len(self.top_3_candidates) < 3:
+                self.top_3_candidates.append((candidate, performance))
+                self.top_3_candidates = sorted(self.top_3_candidates, key=lambda x: x[1])
+            else:
+                if performance < self.top_3_candidates[0][1]:
+                    self.top_3_candidates[0] = (candidate, performance)
+                elif performance < self.top_3_candidates[1][1]:
+                    self.top_3_candidates[1] = (candidate, performance)
+                elif performance < self.top_3_candidates[2][1]:
+                    self.top_3_candidates[2] = (candidate, performance)
+
+        print(f"Top 3 candidates: {self.top_3_candidates}")
+
         return performances
 
     def optimize(self) -> Configuration:
@@ -479,10 +494,13 @@ class ToTOptimizer:
                 f"Training on the best {len(population)} candidates using the fidelity of {fidelity} {self.fidelity_type}.")
             evaluation_results = self.evaluate_candidates(population, fidelity)
 
-        # save the best configuration and return it
-        ordered_population = sorted(
-            [(candidate, evaluation) for candidate, evaluation in zip(population, evaluation_results)],
-            key=lambda x: x[1])
+        # evaluate the top 3 candidates on the highest fidelity level
+        print("Evaluating the top 3 candidates on the highest fidelity level.")
+        best_candidates = [candidate for candidate, _ in self.top_3_candidates]
+        best_performances = self.evaluate_candidates(best_candidates, fidelity)
+
+        # find the best configuration from the best candidates
+        ordered_population = sorted(zip(best_candidates, best_performances), key=lambda x: x[1])
         self.best_configuration = ordered_population[0][0]
         print(f"Optimization finished. Best configuration: {self.best_configuration}.")
         print(f"Performance: {ordered_population[0][1]}")
