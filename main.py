@@ -15,10 +15,10 @@ Imports:
 Functions:
 - `example_use_llm`: Provides an example of how to use the Ollama LLM with a chat template to generate responses.
 """
+import random
 import sys
 from argparse import ArgumentParser, MetavarTypeHelpFormatter
 from pathlib import Path
-import random
 
 import numpy as np
 import torch
@@ -128,6 +128,11 @@ if __name__ == "__main__":
         "--num_parents_to_use", type=int, default=2,
         help="Number of parents to use for generating new candidates."
     )
+    argparser.add_argument(
+        "--ablation", type=str, default=None, choices=["no_ranking"],
+        help="""Choose an ablation for ablation studies.If you choose no_ranking, ranking and filtering is removed.
+             Therefore only candidates_to_generate[0] has an effect. Other indices are ignored"""
+    )
     args = argparser.parse_args()
 
     seed = 42
@@ -198,7 +203,10 @@ if __name__ == "__main__":
         **optional_args
     )
 
-    optimizer.optimize()
+    if args.ablation is None:
+        optimizer.optimize()
+    elif args.ablation == "no_ranking":
+        optimizer.optimize_without_ranking()
 
     print(optimizer.best_configuration)
 

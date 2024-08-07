@@ -509,3 +509,57 @@ class ToTOptimizer:
         self.history.save("history.json")
 
         return self.best_configuration
+
+    def optimize_without_ranking(self) -> Configuration:
+        """
+        Optimizes configurations using iterative refinement at various fidelity levels without ranking and filtering.
+
+        Returns:
+            Configuration: The best configuration found during optimization.
+        """
+        # generate initial configuration candidates
+        print("Starting optimization by generating initial candidates.")
+        candidate_configurations = self.generate_initial_candidates()
+        print(f"Generated {len(candidate_configurations)} initial candidates.")
+
+        # Directly evaluate the initial candidates without predicting performances
+        print(
+            f"Training on {len(candidate_configurations)} initial candidates using the lowest fidelity of {self.initial_fidelity} {self.fidelity_type}.")
+        evaluation_results = self.evaluate_candidates(candidate_configurations, self.initial_fidelity)
+        print("Initial evaluation done.")
+
+        # go through the different fidelity levels, ask the LLM to modify the candidates, and train on the next fidelity level
+        for fidelity, population_size, candidates_to_generate in zip(
+                self.remaining_fidelities,
+                self.remaining_population_sizes,
+                self.remaining_candidates_to_generate
+        ):
+            print(f"Starting optimization for fidelity level {fidelity} {self.fidelity_type}.")
+
+            # generate modifications for candidates
+            print(f"Generating {candidates_to_generate} modifications.")
+            candidate_configurations = self.generate_modifications_for_candidates(candidate_configurations,
+                                                                                  self.initial_candidates_to_generate)
+            print(f"Generated {len(candidate_configurations)} modifications.")
+
+            # Directly evaluate the modifications without predicting performances
+            print(
+                f"Training on {len(candidate_configurations)} candidates using the fidelity of {fidelity} {self.fidelity_type}.")
+            evaluation_results = self.evaluate_candidates(candidate_configurations, fidelity)
+            print("Evaluation done.")
+
+        # evaluate all candidates on the highest fidelity level to find the best configuration
+        print("Evaluating all candidates on the highest fidelity level.")
+        best_performances = self.evaluate_candidates(candidate_configurations, fidelity)
+
+        # find the best configuration from all candidates
+        ordered_population = sorted(zip(candidate_configurations, best_performances), key=lambda x: x[1], reverse=True)
+        self.best_configuration = ordered_population[0][0]
+        print(f"Optimization finished. Best configuration: {self.best_configuration}.")
+        print(f"Performance: {ordered_population[0][1]}")
+
+        # save the history as a json file for further analysis
+        self.history.save("history.json")
+
+        return self.best_configuration
+
