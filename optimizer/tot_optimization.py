@@ -529,15 +529,14 @@ class ToTOptimizer:
         print("Initial evaluation done.")
 
         # go through the different fidelity levels, ask the LLM to modify the candidates, and train on the next fidelity level
-        for fidelity, population_size, candidates_to_generate in zip(
+        for fidelity, population_size in zip(
                 self.remaining_fidelities,
                 self.remaining_population_sizes,
-                self.remaining_candidates_to_generate
         ):
             print(f"Starting optimization for fidelity level {fidelity} {self.fidelity_type}.")
 
             # generate modifications for candidates
-            print(f"Generating {candidates_to_generate} modifications.")
+            print(f"Generating modifications.")
             candidate_configurations = self.generate_modifications_for_candidates(candidate_configurations,
                                                                                   self.initial_candidates_to_generate)
             print(f"Generated {len(candidate_configurations)} modifications.")
