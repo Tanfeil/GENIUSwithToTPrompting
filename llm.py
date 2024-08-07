@@ -34,7 +34,7 @@ def init_ollama(
         top_k: int = 40,
         top_p: float = 0.9,
         num_ctx: int = 8192,
-        num_predict: int = -1,
+        num_predict: int = 4096,
 ) -> ChatOllama:
     """
     Initializes a ChatOllama model instance with the specified parameters.
