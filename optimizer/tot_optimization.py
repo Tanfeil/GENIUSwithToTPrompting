@@ -427,11 +427,11 @@ class ToTOptimizer:
                 self.top_3_candidates.append((candidate, performance))
                 self.top_3_candidates = sorted(self.top_3_candidates, key=lambda x: x[1])
             else:
-                if performance < self.top_3_candidates[0][1]:
+                if performance > self.top_3_candidates[0][1]:
                     self.top_3_candidates[0] = (candidate, performance)
-                elif performance < self.top_3_candidates[1][1]:
+                elif performance > self.top_3_candidates[1][1]:
                     self.top_3_candidates[1] = (candidate, performance)
-                elif performance < self.top_3_candidates[2][1]:
+                elif performance > self.top_3_candidates[2][1]:
                     self.top_3_candidates[2] = (candidate, performance)
 
         print(f"Top 3 candidates: {self.top_3_candidates}")
@@ -456,7 +456,7 @@ class ToTOptimizer:
         print("Predicted performances for initial candidates.")
 
         # filter out the candidates and train the model on the remaining candidates using the lowest fidelity
-        sorted_candidates = sorted(zip(candidate_configurations, predicted_performances), key=lambda x: x[1])
+        sorted_candidates = sorted(zip(candidate_configurations, predicted_performances), key=lambda x: x[1], reverse=True)
         population = sorted_candidates[:self.initial_population_size]
         population = [candidate for candidate, _ in population]
         print(f"Filtered out the best {len(population)} candidates.")
@@ -486,7 +486,7 @@ class ToTOptimizer:
             print("Predicted performances for modifications.")
 
             # filter out the candidates and train the model on the remaining candidates using the next fidelity
-            sorted_candidates = sorted(zip(candidate_configurations, predicted_performances), key=lambda x: x[1])
+            sorted_candidates = sorted(zip(candidate_configurations, predicted_performances), key=lambda x: x[1], reverse=True)
             population = sorted_candidates[:population_size]
             population = [candidate for candidate, _ in population]
             print(f"Filtered out the best {len(population)} candidates.")
@@ -500,7 +500,7 @@ class ToTOptimizer:
         best_performances = self.evaluate_candidates(best_candidates, fidelity)
 
         # find the best configuration from the best candidates
-        ordered_population = sorted(zip(best_candidates, best_performances), key=lambda x: x[1])
+        ordered_population = sorted(zip(best_candidates, best_performances), key=lambda x: x[1], reverse=True)
         self.best_configuration = ordered_population[0][0]
         print(f"Optimization finished. Best configuration: {self.best_configuration}.")
         print(f"Performance: {ordered_population[0][1]}")
