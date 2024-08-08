@@ -420,11 +420,11 @@ class ToTOptimizer:
         for candidate, performance in zip(candidates, performances):
             # log
             wandb.log(
-                {str(candidate): performance[0], "training_acc": performance[1], "validation_acc": performance[0]})
+                {"training_acc": performance[1], "validation_acc": performance[0]})
 
             # log per model
-            wandb.log(
-                {f"training_acc_{str(candidate)}": performance[1], f"validation_acc_{str(candidate)}": performance[0]})
+            # wandb.log(
+            #     {f"training_acc_{str(candidate)}": performance[1], f"validation_acc_{str(candidate)}": performance[0]})
 
         # remove the train accuracy
         performances = [p[0] for p in performances]
@@ -520,6 +520,11 @@ class ToTOptimizer:
 
         # save the history as a json file for further analysis
         self.history.save("history.json")
+
+        # log the test performance and the top 3 candidate performances (validation)
+        wandb.log({"test_acc": ordered_population[0][1]})
+        for i, (candidate, performance) in enumerate(self.top_3_candidates):
+            wandb.log({f"top_{i+1}_validation_acc": performance})
 
         return self.best_configuration
 
