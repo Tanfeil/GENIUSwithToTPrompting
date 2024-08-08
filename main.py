@@ -133,9 +133,10 @@ if __name__ == "__main__":
         help="""Choose an ablation for ablation studies.If you choose no_ranking, ranking and filtering is removed.
              Therefore only candidates_to_generate[0] has an effect. Other indices are ignored"""
     )
+    argparser.add_argument("--seed", type=int, default=42, help="Random seed for reproducibility.")
     args = argparser.parse_args()
 
-    seed = 42
+    seed = args.seed
     torch.manual_seed(seed)
     torch.cuda.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)  # if you are using multi-GPU.
@@ -200,6 +201,7 @@ if __name__ == "__main__":
         evaluation_repair_template=evaluation_repair_template,
         num_parents_to_use=args.num_parents_to_use,
         problem=train_model_with_fidelities,
+        seed=42,
         **optional_args
     )
 

@@ -72,6 +72,7 @@ class ToTOptimizer:
             candidates_to_generate: Tuple[int] | List[int] = (150, 60, 20, 10),
             num_parents_to_use: int = 1,
             epochs: int = 20,
+            seed: int = 42,
     ):
         """
         Initializes the ToTOptimizer with the given parameters.
@@ -93,6 +94,7 @@ class ToTOptimizer:
             candidates_to_generate: List of numbers of candidates to generate at each fidelity level.
             num_parents_to_use: Number of parents to use for generating modifications.
             epochs: Number of epochs to train the model for if the fidelity type is not 'epochs'.
+            seed: Random seed for reproducibility.
         """
         # save the parameters
         self.fidelity_type = fidelity_type
@@ -113,6 +115,7 @@ class ToTOptimizer:
         self.num_parents_to_use = num_parents_to_use
         self.problem = problem
         self.epochs = epochs
+        self.seed = seed
         self.top_3_candidates = []
 
         # initialize the LLM model
@@ -138,7 +141,9 @@ class ToTOptimizer:
             "fidelity_levels": fidelity_levels,
             "population_sizes": population_sizes,
             "candidates_to_generate": candidates_to_generate,
-            "epochs": epochs
+            "epochs": epochs,
+            "num_parents_to_use": num_parents_to_use,
+            "seed": seed,
         })
 
         # print information about the configuration
@@ -152,10 +157,11 @@ class ToTOptimizer:
         print(f"Fidelity levels: {fidelity_levels}")
         print(f"Population sizes: {population_sizes}")
         print(f"Candidates to generate: {candidates_to_generate}")
+        print(f"Number of parents to use: {num_parents_to_use}")
         print(f"Epochs: {epochs}")
+        print(f"Seed: {seed}")
 
-    @staticmethod
-    def create_candidate_from_dict(candidate_dict: Dict[str, Any]) -> Configuration:
+    def create_candidate_from_dict(self, candidate_dict: Dict[str, Any]) -> Configuration:
         """
         Creates a Configuration object from a dictionary.
 
@@ -165,7 +171,7 @@ class ToTOptimizer:
         Returns:
             Configuration: The created Configuration object.
         """
-        return Configuration(candidate_dict)
+        return Configuration(candidate_dict, seed=self.seed)
 
     def generate_initial_candidates(self) -> List[Configuration]:
         """
@@ -409,7 +415,7 @@ class ToTOptimizer:
         """
         performances = []
         for candidate in tqdm(candidates):
-            performance = self.problem(candidate, fidelity, self.fidelity_type, self.epochs)
+            performance = self.problem(candidate, fidelity, self.fidelity_type, self.epochs, seed=self.seed)
             performances.append(performance)
 
         # add the evaluations to the history

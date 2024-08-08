@@ -72,12 +72,13 @@ class Configuration:
         weight_decay (float): Weight decay parameter.
     """
 
-    def __init__(self, config_dict: dict):
+    def __init__(self, config_dict: dict, seed: int):
         """
         Initializes the Configuration object with parameters from a dictionary.
 
         Args:
             config_dict (dict): Dictionary containing configuration parameters.
+            seed (int): Seed value for reproducibility.
         """
 
         if not isinstance(config_dict, dict):
@@ -116,6 +117,8 @@ class Configuration:
         for key in DEFAULT_CONFIG:
             if not isinstance(getattr(self, key), type(DEFAULT_CONFIG[key])):
                 setattr(self, key, DEFAULT_CONFIG[key])
+
+        self.seed = seed
 
     def to_dict(self) -> dict:
         """
@@ -227,7 +230,7 @@ class Configuration:
         Returns:
             nn.Sequential: The constructed PyTorch model.
         """
-        set_seed(42)
+        set_seed(self.seed)
         layers = []
         input_channels = 3  # Assuming RGB images as input
 
@@ -455,7 +458,7 @@ class Configuration:
         Returns:
             Configuration: The new configuration with the applied changes.
         """
-        new_config = Configuration(config.to_dict())
+        new_config = Configuration(config.to_dict(), config.seed)
         for operator, (args, kwargs) in change_operators:
             getattr(new_config, operator)(*args, **kwargs)
         return new_config
