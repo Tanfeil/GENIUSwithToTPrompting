@@ -33,7 +33,7 @@ def init_ollama(
         temperature: float = 0,
         top_k: int = 40,
         top_p: float = 0.9,
-        num_ctx: int = 8192,
+        num_ctx: int = 28000,
         num_predict: int = 4096,
 ) -> ChatOllama:
     """
