@@ -426,8 +426,7 @@ class ToTOptimizer:
             wandb.log(
                 {f"training_acc_{str(candidate)}": performance[1], f"validation_acc_{str(candidate)}": performance[0]})
 
-        # remove the train accuracy
-        performances = [p[0] for p in performances]
+
 
         # update the top 3 candidates
         for candidate, performance in zip(candidates, performances):
@@ -435,13 +434,15 @@ class ToTOptimizer:
                 self.top_3_candidates.append((candidate, performance))
                 self.top_3_candidates = sorted(self.top_3_candidates, key=lambda x: x[1], reverse=True)
             else:
-                if performance > self.top_3_candidates[0][1]:
+                if performance[0] > self.top_3_candidates[0][1][0]:
                     self.top_3_candidates[0] = (candidate, performance)
-                elif performance > self.top_3_candidates[1][1]:
+                elif performance[0] > self.top_3_candidates[1][1][0]:
                     self.top_3_candidates[1] = (candidate, performance)
-                elif performance > self.top_3_candidates[2][1]:
+                elif performance[0] > self.top_3_candidates[2][1][0]:
                     self.top_3_candidates[2] = (candidate, performance)
 
+        # remove the train accuracy
+        performances = [p[0] for p in performances]
 
         print(f"Top 3 candidates: {self.top_3_candidates}")
 
