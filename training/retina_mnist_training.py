@@ -32,6 +32,7 @@ def train_model_with_fidelities(config: Configuration, fidelity: float, fidelity
 
     # train the model using the given configuration
     model = config.create_pytorch_model(input_size=(28, 28))
+    batch_size = config.batch_size
     print(config)
     optimizer = config.create_optimizer(model)
 
@@ -39,7 +40,7 @@ def train_model_with_fidelities(config: Configuration, fidelity: float, fidelity
         if not isinstance(fidelity, int) and not fidelity.is_integer():
             raise ValueError("Epochs needs to be a whole number.")
         try:
-            return train_model(model, optimizer, train_dataset, val_dataset, epochs=fidelity)
+            return train_model(model, optimizer, train_dataset, val_dataset, epochs=fidelity, batch_size=batch_size)
         except Exception as e:
             print(e)
             return 0.0, 0.0
@@ -49,7 +50,7 @@ def train_model_with_fidelities(config: Configuration, fidelity: float, fidelity
         if epochs is None:
             raise ValueError("Number of epochs must be provided when using dataset size fidelity.")
         try:
-            return train_model(model, optimizer, train_dataset, val_dataset, dataset_fraction=fidelity, epochs=epochs)
+            return train_model(model, optimizer, train_dataset, val_dataset, dataset_fraction=fidelity, epochs=epochs, batch_size=batch_size)
         except Exception as e:
             print(e)
             return 0.0, 0.0
