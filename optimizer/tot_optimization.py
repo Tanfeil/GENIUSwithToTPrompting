@@ -342,7 +342,9 @@ class ToTOptimizer:
         for i in range(len(evaluations)):
             e = evaluations[i]
             if isinstance(e, tuple):
-                response = generate_llm_response([{"output": e[0]}], self.evaluation_repair_template, self.llm, parser=parser)[0]
+                response = \
+                    generate_llm_response([{"output": e[0]}], self.evaluation_repair_template, self.llm, parser=parser)[
+                        0]
                 if not isinstance(response, dict):
                     evaluations[i] = {"performance": 0.0}
                 else:
@@ -416,23 +418,30 @@ class ToTOptimizer:
 
         # log the performance of the candidates to wandb
         for candidate, performance in zip(candidates, performances):
-            wandb.log({str(candidate): performance[0], "training_acc": performance[1], "validation_acc": performance[0]})
+            # log
+            wandb.log(
+                {str(candidate): performance[0], "training_acc": performance[1], "validation_acc": performance[0]})
+
+            # log per model
+            wandb.log(
+                {f"training_acc_{str(candidate)}": performance[1], f"validation_acc_{str(candidate)}": performance[0]})
+
+        # remove the train accuracy
+        performances = [p[0] for p in performances]
 
         # update the top 3 candidates
         for candidate, performance in zip(candidates, performances):
             if len(self.top_3_candidates) < 3:
-                self.top_3_candidates.append((candidate, *performance))
+                self.top_3_candidates.append((candidate, performance))
                 self.top_3_candidates = sorted(self.top_3_candidates, key=lambda x: x[1], reverse=True)
             else:
-                if performance[0] > self.top_3_candidates[0][1]:
+                if performance > self.top_3_candidates[0][1]:
                     self.top_3_candidates[0] = (candidate, performance)
-                elif performance[0] > self.top_3_candidates[1][1]:
+                elif performance > self.top_3_candidates[1][1]:
                     self.top_3_candidates[1] = (candidate, performance)
-                elif performance[0] > self.top_3_candidates[2][1]:
+                elif performance > self.top_3_candidates[2][1]:
                     self.top_3_candidates[2] = (candidate, performance)
 
-        # remove the train accuracy
-        performances = [p[0] for p in performances]
 
         print(f"Top 3 candidates: {self.top_3_candidates}")
 
@@ -456,12 +465,13 @@ class ToTOptimizer:
         print("Predicted performances for initial candidates.")
 
         # filter out the candidates and train the model on the remaining candidates using the lowest fidelity
-        sorted_candidates = sorted(zip(candidate_configurations, predicted_performances), key=lambda x: x[1], reverse=True)
+        sorted_candidates = sorted(zip(candidate_configurations, predicted_performances), key=lambda x: x[1],
+                                   reverse=True)
         population = sorted_candidates[:self.initial_population_size]
         population = [candidate for candidate, _ in population]
         print(f"Filtered out the best {len(population)} candidates.")
-        print(
-            f"Training on the best {len(population)} candidates using the lowest fidelity of {self.initial_fidelity} {self.fidelity_type}.")
+        print(f"""Training on the best {len(population)} candidates using the lowest fidelity of {self.initial_fidelity}
+         {self.fidelity_type}.""")
 
         evaluation_results = self.evaluate_candidates(population, self.initial_fidelity)
         print("Evaluation done.")
@@ -486,17 +496,20 @@ class ToTOptimizer:
             print("Predicted performances for modifications.")
 
             # filter out the candidates and train the model on the remaining candidates using the next fidelity
-            sorted_candidates = sorted(zip(candidate_configurations, predicted_performances), key=lambda x: x[1], reverse=True)
+            sorted_candidates = sorted(zip(candidate_configurations, predicted_performances), key=lambda x: x[1],
+                                       reverse=True)
             population = sorted_candidates[:population_size]
             population = [candidate for candidate, _ in population]
             print(f"Filtered out the best {len(population)} candidates.")
-            print(
-                f"Training on the best {len(population)} candidates using the fidelity of {fidelity} {self.fidelity_type}.")
+            print(f"""Training on the best {len(population)} candidates using the fidelity of {fidelity}
+             {self.fidelity_type}.""")
+            print(population)
             evaluation_results = self.evaluate_candidates(population, fidelity)
 
         # evaluate the top 3 candidates on the highest fidelity level
         print("Evaluating the top 3 candidates on the highest fidelity level.")
         best_candidates = [candidate for candidate, _ in self.top_3_candidates]
+        print(best_candidates)
         best_performances = self.evaluate_candidates(best_candidates, fidelity)
 
         # find the best configuration from the best candidates
@@ -523,12 +536,13 @@ class ToTOptimizer:
         print(f"Generated {len(candidate_configurations)} initial candidates.")
 
         # Directly evaluate the initial candidates without predicting performances
-        print(
-            f"Training on {len(candidate_configurations)} initial candidates using the lowest fidelity of {self.initial_fidelity} {self.fidelity_type}.")
+        print(f"""Training on {len(candidate_configurations)} initial candidates using the lowest fidelity of
+         {self.initial_fidelity} {self.fidelity_type}.""")
         evaluation_results = self.evaluate_candidates(candidate_configurations, self.initial_fidelity)
         print("Initial evaluation done.")
 
-        # go through the different fidelity levels, ask the LLM to modify the candidates, and train on the next fidelity level
+        # go through the different fidelity levels, ask the LLM to modify the candidates,
+        # and train on the next fidelity level
         for fidelity, population_size in zip(
                 self.remaining_fidelities,
                 self.remaining_population_sizes,
@@ -542,8 +556,8 @@ class ToTOptimizer:
             print(f"Generated {len(candidate_configurations)} modifications.")
 
             # Directly evaluate the modifications without predicting performances
-            print(
-                f"Training on {len(candidate_configurations)} candidates using the fidelity of {fidelity} {self.fidelity_type}.")
+            print(f"""Training on {len(candidate_configurations)} candidates using the fidelity of {fidelity}
+             {self.fidelity_type}.""")
             evaluation_results = self.evaluate_candidates(candidate_configurations, fidelity)
             print("Evaluation done.")
 
@@ -561,4 +575,3 @@ class ToTOptimizer:
         self.history.save("history.json")
 
         return self.best_configuration
-
