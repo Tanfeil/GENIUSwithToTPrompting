@@ -114,15 +114,15 @@ if __name__ == "__main__":
     )
     argparser.add_argument(
         "--fidelity_levels", type=str, default=None,
-        help="Specifies different fidelity levels, e.g., as comma-separated values."
+        help="Specifies different fidelity levels, e.g., as comma-separated values. Need to be at least two."
     )
     argparser.add_argument(
         "--population_sizes", type=str, default=None,
-        help="Specifies different population sizes for evaluation, e.g., as comma-separated values."
+        help="Specifies different population sizes for evaluation, e.g., as comma-separated values. Need to be at least two."
     )
     argparser.add_argument(
         "--candidates_to_generate", type=str, default=None,
-        help="Number of candidate texts to generate, e.g., as comma-separated values."
+        help="Number of candidate texts to generate, e.g., as comma-separated values. Need to be at least two."
     )
     argparser.add_argument(
         "--num_parents_to_use", type=int, default=3,
