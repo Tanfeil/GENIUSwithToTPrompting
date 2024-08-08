@@ -4,25 +4,31 @@ from pathlib import Path
 
 import torch
 import torch.nn as nn
+import wandb
 from torch.utils.data import DataLoader, Subset
 from tqdm import tqdm
 
-from dataset.datasets import load_dataset
+from dataset.datasets import load_dataset, load_and_move_val
 from utils.configurations import Configuration
 
 
-def train_model_with_fidelities(config: Configuration, fidelity: float, fidelity_type: str, epochs: int = None) -> float:
+def train_model_with_fidelities(config: Configuration, fidelity: float, fidelity_type: str,
+                                epochs: int = None) -> float:
     """
     Trains a model using the given configuration and returns the performance of the model on the given fidelity level.
     Args:
         config: Configuration to use for training the model.
-        fidelity: Fidelity level to evaluate the model on. For fidelity_type epochs needs to be a whole number. For dataset_size a float dataset_fraction between 0.0 (even if that doesn't make sense) and 1.0
+        fidelity: Fidelity level to evaluate the model on. For fidelity_type epochs needs to be a whole number.
+        For dataset_size a float dataset_fraction between 0.0 (even if that doesn't make sense) and 1.0
         fidelity_type: Type of fidelity to use (epochs, dataset_size).
         epochs: Number of epochs to train the model for.
     Returns:
         Performance of the model on the given fidelity level.
     """
-    _, _, train_dataset, val_dataset, _ = load_dataset(Path('./data'), 'retinamnist')
+    # _, _, train_dataset, val_dataset, _ = load_dataset(Path('./data'), 'retinamnist')
+    _, _, train_dataset, val_dataset, _ = load_and_move_val(Path('./data'), 'retinamnist')
+
+    wandb.config.update({"train_size": len(train_dataset), "val_size": len(val_dataset)})
 
     # train the model using the given configuration
     model = config.create_pytorch_model(input_size=(28, 28))
@@ -31,7 +37,7 @@ def train_model_with_fidelities(config: Configuration, fidelity: float, fidelity
 
     if fidelity_type == "epochs":
         if not isinstance(fidelity, int) and not fidelity.is_integer():
-           raise ValueError("Epochs needs to be a whole number.")
+            raise ValueError("Epochs needs to be a whole number.")
         try:
             return train_model(model, optimizer, train_dataset, val_dataset, epochs=fidelity)
         except Exception as e:
@@ -49,7 +55,8 @@ def train_model_with_fidelities(config: Configuration, fidelity: float, fidelity
             return 0.0, 0.0
 
 
-def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fraction=1.0, batch_size=32, return_best_model=False):
+def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fraction=1.0, batch_size=32,
+                return_best_model=False):
     """
     Train the given model on the training dataset and evaluate it on the validation dataset.
 
@@ -70,7 +77,9 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
     train_subset = Subset(train_dataset, list(range(subset_size)))
     train_loader = DataLoader(train_subset, batch_size=batch_size, shuffle=True)
     val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False)
-    test_loader = DataLoader(test_set, batch_size=batch_size, shuffle=False) # to understand the relation between the training and validation accuracy not for optimization
+    test_loader = DataLoader(test_set, batch_size=batch_size,
+                             shuffle=False)  #to understand the relation between the training
+    # and validation accuracy not for optimization
 
     # Define loss function and optimizer
     criterion = nn.CrossEntropyLoss()
@@ -137,7 +146,15 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
 
         # Update the tqdm progress bar with epoch information
         tqdm.write(
-            f'Epoch {epoch + 1}/{epochs}, Training Loss: {train_loss:.4f}, Training Accuracy: {train_acc:.2f}%, Validation Accuracy: {val_acc * 100:.2f}%, Test Accuracy: {test_acc * 100:.2f}%')
+            f'''Epoch {epoch + 1}/{epochs}, Training Loss: {train_loss:.4f}, Training Accuracy: {train_acc:.2f}%,
+             Validation Accuracy: {val_acc * 100:.2f}%, Test Accuracy: {test_acc * 100:.2f}%''')
+
+        # log
+        wandb.log({str(model): test_acc, "training_acc": train_acc, "validation_acc": val_acc, "test_acc": test_acc})
+
+        # log per model
+        wandb.log({f"training_acc_{str(model)}": train_acc, f"validation_acc_{str(model)}": val_acc,
+                   f"test_acc_{str(model)}": test_acc})
 
         if val_acc > best_val_acc:
             best_val_acc = val_acc
