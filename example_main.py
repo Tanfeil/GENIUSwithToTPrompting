@@ -262,3 +262,4 @@ if __name__ == "__main__":
 
     # Start optimization
     incumbent = smac.optimize()
+    cnn_from_cfg(incumbent, eval_test=True)
