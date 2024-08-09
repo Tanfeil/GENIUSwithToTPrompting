@@ -72,8 +72,8 @@ python3 main.py --llm=llama3.1 --seed=42 # or 9876, 47346, 938579834
 
 ### Poster
 
-Poster in /poster
+Poster in [./poster.pptx](./poster.pptx)
 
 ### Paper
 
-Paper in /paper
+Paper in [./paper.pdf](./paper.pdf)
