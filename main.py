@@ -133,6 +133,10 @@ if __name__ == "__main__":
         help="""Choose an ablation for ablation studies.If you choose no_ranking, ranking and filtering is removed.
              Therefore only candidates_to_generate[0] has an effect. Other indices are ignored"""
     )
+    argparser.add_argument(
+        "--val_split", type=int, default=0, help="""Choose how many samples should be moved from the training data
+         set to the validation data set."""
+    )
     argparser.add_argument("--seed", type=int, default=42, help="Random seed for reproducibility.")
     args = argparser.parse_args()
 
@@ -202,6 +206,7 @@ if __name__ == "__main__":
         num_parents_to_use=args.num_parents_to_use,
         problem=train_model_with_fidelities,
         seed=args.seed,
+        val_split=args.val_split,
         **optional_args
     )
 

@@ -9,11 +9,11 @@ import wandb
 from torch.utils.data import DataLoader, Subset
 from tqdm import tqdm
 
-from dataset.datasets import load_dataset, load_and_move_val
+from dataset.datasets import load_dataset
 from utils.configurations import Configuration
 
 
-def train_model_with_fidelities(config: Configuration, fidelity: float, fidelity_type: str,
+def train_model_with_fidelities(config: Configuration, fidelity: float, fidelity_type: str, val_split: int = 0,
                                 epochs: int = None) -> float:
     """
     Trains a model using the given configuration and returns the performance of the model on the given fidelity level.
@@ -26,8 +26,7 @@ def train_model_with_fidelities(config: Configuration, fidelity: float, fidelity
     Returns:
         Performance of the model on the given fidelity level.
     """
-    # _, _, train_dataset, val_dataset, _ = load_dataset(Path('./data'), 'retinamnist')
-    _, _, train_dataset, val_dataset, _ = load_and_move_val(Path('./data'), 'retinamnist', val_split=200)
+    _, _, train_dataset, val_dataset, _ = load_dataset(Path('./data'), 'retinamnist', val_split=val_split)
 
     wandb.config.update({"train_size": len(train_dataset), "val_size": len(val_dataset)})
 

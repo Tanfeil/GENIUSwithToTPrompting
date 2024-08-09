@@ -67,7 +67,7 @@ class ToTOptimizer:
             initial_evaluation_prompt_type: str,
             continous_evaluation_prompt_type: str,
             evaluation_repair_template: ChatPromptTemplate,
-            problem: Callable[[Configuration, int], float],
+            problem: Callable[[Configuration, int, str, int, int], float],
             fidelity_type: str = "epochs",
             fidelity_levels: Tuple[int] | List[int] = (2, 5, 10, 20),
             population_sizes: Tuple[int] | List[int] = (100, 40, 10, 5),
@@ -75,6 +75,7 @@ class ToTOptimizer:
             num_parents_to_use: int = 1,
             epochs: int = 20,
             seed: int = 42,
+            val_split: int = 0
     ):
         """
         Initializes the ToTOptimizer with the given parameters.
@@ -118,6 +119,7 @@ class ToTOptimizer:
         self.problem = problem
         self.epochs = epochs
         self.seed = seed
+        self.val_split = val_split
         self.top_3_candidates = []
 
         # initialize the LLM model
@@ -417,7 +419,7 @@ class ToTOptimizer:
         """
         performances = []
         for candidate in tqdm(candidates):
-            performance = self.problem(candidate, fidelity, self.fidelity_type, self.epochs)
+            performance = self.problem(candidate, fidelity, self.fidelity_type, self.val_split, self.epochs)
             performances.append(performance)
 
         # add the evaluations to the history
