@@ -137,6 +137,10 @@ if __name__ == "__main__":
         "--val_split", type=int, default=0, help="""Choose how many samples should be moved from the training data
          set to the validation data set."""
     )
+    argparser.add_argument(
+        "--early_stopping_type", type=str, default="val_acc", choices=["val_acc", "val_loss"],
+        help="""Choose whether the early stopping should be based on which metric."""
+    )
     argparser.add_argument("--seed", type=int, default=42, help="Random seed for reproducibility.")
     args = argparser.parse_args()
 
@@ -223,7 +227,8 @@ if __name__ == "__main__":
     i, b, train_set, val_set, test_set = load_dataset(Path("./data"), "retinamnist")
 
     # train the model using the best configuration
-    model, val_acc, train_acc = train_model(model, model_optimizer, train_set, val_set, 20, return_best_model=True)
+    model, val_acc, train_acc = train_model(model, model_optimizer, train_set, val_set, 20, return_best_model=True,
+                                            early_stopping_type=args.early_stopping_type)
 
     test_loader = DataLoader(test_set, batch_size=32, shuffle=False)
     # Validation
