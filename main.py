@@ -22,11 +22,10 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from langchain_core.prompts import ChatPromptTemplate  # requires python >=3.9
 from torch.utils.data import DataLoader
 
+import wandb
 from dataset.datasets import load_dataset
-from llm import init_ollama, generate_llm_response
 from optimizer.tot_optimization import ToTOptimizer
 from prompts.evaluation import evaluation_prompt_restricted, evaluation_prompt_unrestricted, \
     continuous_evaluation_prompt_restricted, continuous_evaluation_prompt_unrestricted
@@ -36,8 +35,11 @@ from prompts.modification import modification_prompt_template_restricted, modifi
 from prompts.repair import repair_evaluation_prompt_unrestricted, repair_evaluation_prompt_restricted
 from training.retina_mnist_training import train_model_with_fidelities, train_model
 
-
 if __name__ == "__main__":
+    # initialize wandb
+    wandb.init(project="tot-optimization")
+
+    # initialize argument parser
     argparser = ArgumentParser(
         prog='main',
         formatter_class=MetavarTypeHelpFormatter
