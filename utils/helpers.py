@@ -1,13 +1,14 @@
 """
-This module provides utility functions for formatting, converting, and processing function call information, performance metrics,
-and JSON data. These utilities are designed to enhance the readability and usability of function call logs, performance reports,
-and JSON data handling.
+This module provides utility functions for formatting, converting, and processing function call information,
+performance metrics, and JSON data. These utilities are designed to enhance the readability and usability of function
+call logs, performance reports, and JSON data handling.
 
 Functions:
 - `function_calls_to_str`: Converts a list of function calls to a formatted string representation.
 - `format_args`: Formats a list of positional arguments into a comma-separated string.
 - `format_kwargs`: Formats a dictionary of keyword arguments into a comma-separated string.
-- `performances_to_str`: Converts a list of performance metrics and their associated fidelity values to a formatted string.
+- `performances_to_str`: Converts a list of performance metrics and their associated fidelity values to a formatted
+ string.
 - `remove_comments_in_json`: Removes comments from a JSON string to ensure it is valid JSON.
 
 Imports:
@@ -94,11 +95,13 @@ def performances_to_str(performances: List[Tuple[float, int]], fidelity_type) ->
         fidelity_type: The type of fidelity (e.g., "level", "setting") to include in the output.
 
     Returns:
-        str: A string representation of the performances, each formatted as "Train Accuracy: fidelity, Validation Accuracy: performance at fidelity: fidelity fidelity_type".
+        str: A string representation of the performances, each formatted as "Train Accuracy: fidelity,
+         Validation Accuracy: performance at fidelity: fidelity fidelity_type".
     """
     return "\n".join(
         [
-            f"Train Accuracy: {performance[1]}, Validation Accuracy: {performance[0]} at fidelity: {fidelity} {fidelity_type}"
+            f"""Train Accuracy: {performance[1]}, Validation Accuracy: {performance[0]} at
+             fidelity: {fidelity} {fidelity_type}"""
             for performance, fidelity in performances]
     )
 

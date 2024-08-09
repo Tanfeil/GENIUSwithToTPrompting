@@ -73,7 +73,8 @@ class History:
     Manages a collection of `HistoryItem` instances.
 
     Attributes:
-        history (Dict[Configuration, HistoryItem]): A dictionary mapping configurations to their corresponding history items.
+        history (Dict[Configuration, HistoryItem]): A dictionary mapping configurations to their corresponding
+         history items.
 
     Methods:
         add_item(configuration: Configuration, origin: str, parent: HistoryItem | None = None): Adds a new history item.

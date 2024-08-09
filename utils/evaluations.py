@@ -2,7 +2,8 @@
 This module defines the `Evaluation` class, which represents an evaluation of a model based on various metrics.
 
 The `Evaluation` class encapsulates performance metrics and their associated weights. It provides methods for calculating 
-the weighted sum of these metrics, comparing evaluations, and converting the evaluation to and from dictionary or string formats.
+the weighted sum of these metrics, comparing evaluations, and converting the evaluation to and from dictionary or
+ string formats.
 
 The class includes:
 - Initialization with metrics and optional weights.
