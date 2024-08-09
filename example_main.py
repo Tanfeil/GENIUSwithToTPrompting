@@ -1,7 +1,5 @@
 """
-===========================
 Optimization using BOHB
-===========================
 """
 from __future__ import annotations
 
