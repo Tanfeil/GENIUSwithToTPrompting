@@ -43,15 +43,16 @@ def init_ollama(
     Initializes a ChatOllama model instance with the specified parameters.
 
     Args:
-        model (str): The model version to use (default: "llama3.1").
-        temperature (float): Sampling temperature (default: 0). Controls the randomness of predictions;
+        model (str, optional): The model version to use (default: "llama3.1").
+        temperature (float, optional): Sampling temperature (default: 0). Controls the randomness of predictions;
          higher values make the output more random.
-        top_k (int): The top-k sampling parameter (default: 40). Limits sampling to the top k most probable tokens.
-        top_p (float): The top-p sampling parameter (default: 0.9). Implements nucleus sampling by selecting from the
-         top tokens with a cumulative probability up to p.
-        num_ctx (int): Number of context tokens (default: 8196).
-        num_predict (int): Number of tokens to predict (default: 4096).
-        model_kwargs (dict): Additional keyword arguments to pass to the model configuration (default: {}).
+        top_k (int, optional): The top-k sampling parameter (default: 40). Limits sampling to the top k most probable
+         tokens.
+        top_p (float, optional): The top-p sampling parameter (default: 0.9). Implements nucleus sampling by selecting
+         from the top tokens with a cumulative probability up to p.
+        num_ctx (int, optional): Number of context tokens (default: 8196).
+        num_predict (int, optional): Number of tokens to predict (default: 4096).
+        model_kwargs (dict, optional): Additional keyword arguments to pass to the model configuration (default: {}).
 
     Returns:
         ChatOllama: An instance of the ChatOllama model with the specified configuration.
