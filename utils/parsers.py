@@ -4,6 +4,10 @@ This module contains classes and functions for parsing and extracting function c
 Classes:
 - `OperatorParser`: Parses responses to extract function calls formatted in a specific way.
 
+Functions:
+- `convert_ast_list_to_python_list`: Converts an AST List node to a Python list.
+- `convert_ast_node_to_value`: Converts an AST node to its corresponding Python value.
+
 Imports:
 - `ast`: Provides access to Python's abstract syntax tree for parsing function calls.
 - `re`: Provides regular expression matching operations.
@@ -43,14 +47,14 @@ class OperatorParser:
 
     def invoke(self, response: str) -> List[Tuple[str, List[Any], Dict[str, Any]]]:
         """
-        Extracts function calls from the response, which is expected to be formatted as a numbered list with function calls 
+        Extracts function calls from the response, which is expected to be formatted as a numbered list with function calls
         separated by a hyphen.
 
         Args:
             response (str): The response string containing the function calls.
 
         Returns:
-            List[Tuple[str, List[Any], Dict[str, Any]]]: A list of tuples where each tuple contains the function name, 
+            List[Tuple[str, List[Any], Dict[str, Any]]]: A list of tuples where each tuple contains the function name,
             a list of positional arguments, and a dictionary of keyword arguments.
         """
         # Parse the response using NumberedListOutputParser to get a list of items
@@ -90,14 +94,38 @@ class OperatorParser:
         return function_calls
 
 
-def convert_ast_list_to_python_list(ast_node):
+def convert_ast_list_to_python_list(ast_node: ast.List) -> List:
+    """
+    Converts an AST List node to a Python list.
+
+    Args:
+        ast_node (ast.List): The AST List node to convert.
+
+    Returns:
+        List: The Python list corresponding to the AST List node.
+
+    Raises:
+        ValueError: If the provided node is not an AST List.
+    """
     if isinstance(ast_node, ast.List):
         return [convert_ast_node_to_value(element) for element in ast_node.elts]
     else:
         raise ValueError("Provided node is not an AST List")
 
 
-def convert_ast_node_to_value(ast_node):
+def convert_ast_node_to_value(ast_node: ast.AST) -> Any:
+    """
+    Converts an AST node to its corresponding Python value.
+
+    Args:
+        ast_node (ast.AST): The AST node to convert.
+
+    Returns:
+        Any: The Python value corresponding to the AST node.
+
+    Raises:
+        TypeError: If the AST node type is unsupported.
+    """
     if isinstance(ast_node, ast.Constant):
         return ast_node.value
     elif isinstance(ast_node, ast.Num):  # For older Python versions
