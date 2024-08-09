@@ -34,7 +34,8 @@ def train_model_with_fidelities(config: Configuration, fidelity: float, fidelity
                           the fraction of the dataset to be used.
         fidelity_type (str): Type of fidelity to apply. Options are "epochs" for specifying the number of epochs or
                              "dataset_size" for specifying the fraction of the dataset to use.
-        val_split (int, optional): The proportion of the dataset to use for validation. Default is 0 (no validation split).
+        val_split (int, optional): The proportion of the dataset to use for validation. Default is 0 (no validation
+         split).
         epochs (int, optional): Number of epochs for training if using dataset size as fidelity type. Required if
                                 `fidelity_type` is "dataset_size".
 
@@ -180,7 +181,8 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
 
         tqdm.write(
             f'''Epoch {epoch + 1}/{epochs}, Training Loss: {train_loss:.4f}, Training Accuracy: {train_acc:.2f}%,
-             Validation Loss: {val_loss:.4f}, Validation Accuracy: {val_acc * 100:.2f}%, Test Accuracy: {test_acc * 100:.2f}%''')
+             Validation Loss: {val_loss:.4f}, Validation Accuracy: {val_acc * 100:.2f}%,
+              Test Accuracy: {test_acc * 100:.2f}%''')
 
         wandb.log(
             {str(model): test_acc, "training_acc": train_acc, "validation_acc": val_acc, "test_acc": test_acc})
