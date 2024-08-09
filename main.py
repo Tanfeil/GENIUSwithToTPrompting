@@ -201,7 +201,7 @@ if __name__ == "__main__":
         evaluation_repair_template=evaluation_repair_template,
         num_parents_to_use=args.num_parents_to_use,
         problem=train_model_with_fidelities,
-        seed=42,
+        seed=args.seed,
         **optional_args
     )
 
