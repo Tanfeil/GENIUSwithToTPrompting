@@ -122,7 +122,6 @@ class ToTOptimizer:
 
         # initialize the LLM model
         self.llm = init_ollama(**llm_params, model_kwargs={"seed": seed})
-        self.llm_name = llm_params["llm"]
 
         # initialize the history which keeps track of the performance of the candidates and how they were generated
         self.history = History()
