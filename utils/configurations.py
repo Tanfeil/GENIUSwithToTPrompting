@@ -454,8 +454,9 @@ class Configuration:
 
         Args:
             config (Configuration): The original configuration to modify.
-            change_operators (List[Tuple[str, List[Any], Dict[str, Any]]]): List of tuples representing the change operators,
-                where each tuple contains the name of the method to call, a list of positional arguments, and a dictionary of keyword arguments.
+            change_operators (List[Tuple[str, List[Any], Dict[str, Any]]]): List of tuples representing the change
+             operators, where each tuple contains the name of the method to call, a list of positional arguments,
+             and a dictionary of keyword arguments.
 
         Returns:
             Configuration: The new configuration with the applied changes.
