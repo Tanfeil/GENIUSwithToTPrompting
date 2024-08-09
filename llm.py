@@ -33,8 +33,9 @@ def init_ollama(
         temperature: float = 0,
         top_k: int = 40,
         top_p: float = 0.9,
-        num_ctx: int = 8192,
+        num_ctx: int = 8196,
         num_predict: int = 4096,
+        model_kwargs={},
 ) -> ChatOllama:
     """
     Initializes a ChatOllama model instance with the specified parameters.
@@ -57,6 +58,7 @@ def init_ollama(
         top_p=top_p,
         num_ctx=num_ctx,
         num_predict=num_predict,
+        model_kwargs=model_kwargs
     )
 
 

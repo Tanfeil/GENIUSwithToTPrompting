@@ -26,7 +26,7 @@ def train_model_with_fidelities(config: Configuration, fidelity: float, fidelity
         Performance of the model on the given fidelity level.
     """
     # _, _, train_dataset, val_dataset, _ = load_dataset(Path('./data'), 'retinamnist')
-    _, _, train_dataset, val_dataset, _ = load_and_move_val(Path('./data'), 'retinamnist')
+    _, _, train_dataset, val_dataset, _ = load_and_move_val(Path('./data'), 'retinamnist', val_split=100)
 
     wandb.config.update({"train_size": len(train_dataset), "val_size": len(val_dataset)})
 

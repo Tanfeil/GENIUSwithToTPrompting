@@ -126,9 +126,20 @@ def load_and_move_val(
         dataset_path = datadir / dataset_name
         if not dataset_path.exists():
             os.makedirs(dataset_path)
-        train_dataset = dataset_type(split='train', download=True, transform=pre_processing, root=dataset_path)
+        initial_train_dataset = dataset_type(split='train', download=True, transform=pre_processing, root=dataset_path)
         val_dataset = dataset_type(split='val', download=True, transform=pre_processing, root=dataset_path)
         test_dataset = dataset_type(split='test', download=True, transform=pre_processing, root=dataset_path)
+
+        # Move samples from train to validation
+        train_indices = list(range(len(initial_train_dataset)))
+        val_indices = random.sample(train_indices, val_split)
+        train_indices = list(set(train_indices) - set(val_indices))
+
+        train_dataset = Subset(initial_train_dataset, train_indices)
+        additional_val_dataset = Subset(initial_train_dataset, val_indices)
+        val_dataset = torch.utils.data.ConcatDataset([val_dataset, additional_val_dataset])
+
+        print(type(train_dataset), len(train_dataset), type(val_dataset), len(val_dataset), type(test_dataset), len(test_dataset))
 
         dimensions = (info['n_channels'], img_width, img_height)
         num_classes = len(info['label'])

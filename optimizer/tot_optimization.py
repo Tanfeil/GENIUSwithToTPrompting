@@ -13,7 +13,9 @@ Dependencies:
 
 from __future__ import annotations
 
+import json
 import math
+import os.path
 from typing import Dict, Any, List, Tuple, Callable
 
 import wandb
@@ -72,6 +74,7 @@ class ToTOptimizer:
             candidates_to_generate: Tuple[int] | List[int] = (150, 60, 20, 10),
             num_parents_to_use: int = 1,
             epochs: int = 20,
+            seed: int = 42,
     ):
         """
         Initializes the ToTOptimizer with the given parameters.
@@ -93,6 +96,7 @@ class ToTOptimizer:
             candidates_to_generate: List of numbers of candidates to generate at each fidelity level.
             num_parents_to_use: Number of parents to use for generating modifications.
             epochs: Number of epochs to train the model for if the fidelity type is not 'epochs'.
+            seed: Random seed for reproducibility.
         """
         # save the parameters
         self.fidelity_type = fidelity_type
@@ -113,10 +117,11 @@ class ToTOptimizer:
         self.num_parents_to_use = num_parents_to_use
         self.problem = problem
         self.epochs = epochs
+        self.seed = seed
         self.top_3_candidates = []
 
         # initialize the LLM model
-        self.llm = init_ollama(**llm_params)
+        self.llm = init_ollama(**llm_params, model_kwargs={"seed": seed})
 
         # initialize the history which keeps track of the performance of the candidates and how they were generated
         self.history = History()
@@ -138,7 +143,9 @@ class ToTOptimizer:
             "fidelity_levels": fidelity_levels,
             "population_sizes": population_sizes,
             "candidates_to_generate": candidates_to_generate,
-            "epochs": epochs
+            "epochs": epochs,
+            "num_parents_to_use": num_parents_to_use,
+            "seed": seed,
         })
 
         # print information about the configuration
@@ -152,10 +159,11 @@ class ToTOptimizer:
         print(f"Fidelity levels: {fidelity_levels}")
         print(f"Population sizes: {population_sizes}")
         print(f"Candidates to generate: {candidates_to_generate}")
+        print(f"Number of parents to use: {num_parents_to_use}")
         print(f"Epochs: {epochs}")
+        print(f"Seed: {seed}")
 
-    @staticmethod
-    def create_candidate_from_dict(candidate_dict: Dict[str, Any]) -> Configuration:
+    def create_candidate_from_dict(self, candidate_dict: Dict[str, Any]) -> Configuration:
         """
         Creates a Configuration object from a dictionary.
 
@@ -165,7 +173,7 @@ class ToTOptimizer:
         Returns:
             Configuration: The created Configuration object.
         """
-        return Configuration(candidate_dict)
+        return Configuration(candidate_dict, seed=self.seed)
 
     def generate_initial_candidates(self) -> List[Configuration]:
         """
@@ -420,11 +428,11 @@ class ToTOptimizer:
         for candidate, performance in zip(candidates, performances):
             # log
             wandb.log(
-                {str(candidate): performance[0], "training_acc": performance[1], "validation_acc": performance[0]})
+                {"training_acc": performance[1], "validation_acc": performance[0]})
 
             # log per model
-            wandb.log(
-                {f"training_acc_{str(candidate)}": performance[1], f"validation_acc_{str(candidate)}": performance[0]})
+            # wandb.log(
+            #     {f"training_acc_{str(candidate)}": performance[1], f"validation_acc_{str(candidate)}": performance[0]})
 
 
 
@@ -521,6 +529,11 @@ class ToTOptimizer:
 
         # save the history as a json file for further analysis
         self.history.save("history.json")
+
+        # log the test performance and the top 3 candidate performances (validation)
+        wandb.log({"test_acc": ordered_population[0][1]})
+        for i, (candidate, performance) in enumerate(self.top_3_candidates):
+            wandb.log({f"top_{i+1}_validation_acc": performance})
 
         return self.best_configuration
 

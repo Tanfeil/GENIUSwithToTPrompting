@@ -47,6 +47,10 @@ class Evaluation:
         self.efficiency = eval_dict.get("efficiency", 0.0)
         self.robustness = eval_dict.get("robustness", 0.0)
 
+        # fixing error that performance potential is sometimes a dictionary from the llm
+        if isinstance(self.performance_potential, dict):
+            self.performance_potential = 0.0
+
         if weights is not None:
             self.weights = weights
         else:
