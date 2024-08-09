@@ -415,7 +415,7 @@ class ToTOptimizer:
         """
         performances = []
         for candidate in tqdm(candidates):
-            performance = self.problem(candidate, fidelity, self.fidelity_type, self.epochs, seed=self.seed)
+            performance = self.problem(candidate, fidelity, self.fidelity_type, self.epochs)
             performances.append(performance)
 
         # add the evaluations to the history
