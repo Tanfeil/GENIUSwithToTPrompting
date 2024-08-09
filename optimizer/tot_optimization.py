@@ -434,8 +434,6 @@ class ToTOptimizer:
             # wandb.log(
             #     {f"training_acc_{str(candidate)}": performance[1], f"validation_acc_{str(candidate)}": performance[0]})
 
-
-
         # update the top 3 candidates
         for candidate, performance in zip(candidates, performances):
             if len(self.top_3_candidates) < 3:
