@@ -149,12 +149,12 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
             f'''Epoch {epoch + 1}/{epochs}, Training Loss: {train_loss:.4f}, Training Accuracy: {train_acc:.2f}%,
              Validation Accuracy: {val_acc * 100:.2f}%, Test Accuracy: {test_acc * 100:.2f}%''')
 
-        # log
-        wandb.log({str(model): test_acc, "training_acc": train_acc, "validation_acc": val_acc, "test_acc": test_acc})
-
-        # log per model
-        wandb.log({f"training_acc_{str(model)}": train_acc, f"validation_acc_{str(model)}": val_acc,
-                   f"test_acc_{str(model)}": test_acc})
+        # # log
+        # wandb.log({str(model): test_acc, "training_acc": train_acc, "validation_acc": val_acc, "test_acc": test_acc})
+        #
+        # # log per model
+        # wandb.log({f"training_acc_{str(model)}": train_acc, f"validation_acc_{str(model)}": val_acc,
+        #            f"test_acc_{str(model)}": test_acc})
 
         if val_acc > best_val_acc:
             best_val_acc = val_acc
@@ -162,8 +162,7 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
             best_model = model.state_dict()
 
     if return_best_model:
-        model = model.load_state_dict(best_model)
-        return model, best_val_acc, training_acc_at_best_val
+        return best_model, best_val_acc, training_acc_at_best_val
 
     print(f"Train Accuracy: {training_acc_at_best_val}, Validation Accuracy: {best_val_acc} at fidelity: {epochs}")
     return best_val_acc, training_acc_at_best_val

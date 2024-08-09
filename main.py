@@ -218,7 +218,8 @@ if __name__ == "__main__":
     i, b, train_set, val_set, test_set = load_dataset(Path("./data"), "retinamnist")
 
     # train the model using the best configuration
-    model, val_acc, train_acc = train_model(model, model_optimizer, train_set, val_set, 20, return_best_model=True)
+    state_dict, val_acc, train_acc = train_model(model, model_optimizer, train_set, val_set, 20, return_best_model=True)
+    model.load_state_dict(state_dict)
 
     test_loader = DataLoader(test_set, batch_size=32, shuffle=False)
     # Validation
