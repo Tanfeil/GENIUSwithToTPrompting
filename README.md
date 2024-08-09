@@ -67,7 +67,7 @@ You can use wandb to see results if you want.
 
 Command used for the final tests:
 ```bash
-python3 main.py 
+python3 main.py --llm=llama3.1 --seed=42 # or 9876, 47346, 938579834 or 12345
 ```
 
 ### Poster
