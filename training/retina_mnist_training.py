@@ -1,5 +1,6 @@
 # this file contains the code to train a model given a configuration and return the performance of the model on the
 # given fidelity level
+from copy import deepcopy
 from pathlib import Path
 
 import torch
@@ -159,10 +160,11 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
         if val_acc > best_val_acc:
             best_val_acc = val_acc
             training_acc_at_best_val = train_acc / 100
-            best_model = model.state_dict()
+            best_model = deepcopy(model.state_dict())
 
     if return_best_model:
-        return best_model, best_val_acc, training_acc_at_best_val
+        model.load_state_dict(best_model)
+        return model, best_val_acc, training_acc_at_best_val
 
     print(f"Train Accuracy: {training_acc_at_best_val}, Validation Accuracy: {best_val_acc} at fidelity: {epochs}")
     return best_val_acc, training_acc_at_best_val
