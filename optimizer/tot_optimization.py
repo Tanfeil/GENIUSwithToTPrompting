@@ -121,7 +121,7 @@ class ToTOptimizer:
         self.top_3_candidates = []
 
         # initialize the LLM model
-        self.llm = init_ollama(**llm_params)
+        self.llm = init_ollama(**llm_params, model_kwargs={"seed": seed})
         self.llm_name = llm_params["llm"]
 
         # initialize the history which keeps track of the performance of the candidates and how they were generated
@@ -183,15 +183,6 @@ class ToTOptimizer:
         Returns:
             List[Configuration]: List of initial candidate configurations.
         """
-        if os.path.exists("cache.json"):
-            with open("cache.json", "r") as f:
-                cache = json.load(f)
-        else:
-            cache = {}
-
-        if (self.generation_prompt_template, self.llm_name) in cache:
-            return cache[self.generation_prompt_template, self.llm_name]
-
         # generate self.initial_candidates_to_generate candidates
         parser = JsonOutputParser()
         candidates = generate_chained_llm_response(
@@ -207,12 +198,6 @@ class ToTOptimizer:
         # add the candidates to the history
         for candidate in candidates:
             self.history.add_item(candidate, "initial_generation")
-
-        cache[self.generation_prompt_template, self.llm_name] = candidates
-
-        # save the generated candidates in the cache json file
-        with open("cache.json", "w") as f:
-            json.dump(cache, f)
 
         return candidates
 
