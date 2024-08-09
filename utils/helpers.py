@@ -94,7 +94,7 @@ def performances_to_str(performances: List[Tuple[float, int]], fidelity_type) ->
         fidelity_type: The type of fidelity (e.g., "level", "setting") to include in the output.
 
     Returns:
-        str: A string representation of the performances, each formatted as "Accuracy performance at fidelity: fidelity fidelity_type".
+        str: A string representation of the performances, each formatted as "Train Accuracy: fidelity, Validation Accuracy: performance at fidelity: fidelity fidelity_type".
     """
     return "\n".join(
         [
@@ -105,7 +105,9 @@ def performances_to_str(performances: List[Tuple[float, int]], fidelity_type) ->
 
 def remove_comments_in_json(string: str) -> str:
     """
-    Removes comments from a JSON string. JSON does not support comments, so this function removes them to make the string valid JSON.
+    Removes comments from a JSON string to ensure it is valid JSON.
+
+    JSON does not support comments, so this function removes them to make the string valid JSON.
 
     Args:
         string (str): The JSON string containing comments.
@@ -140,7 +142,7 @@ def remove_comments_in_json(string: str) -> str:
 
 def lowercase_true_false(string: str) -> str:
     """
-    Lowercases the "true" and "false" strings in the JSON.
+    Lowercases the "True" and "False" strings in a JSON-formatted string.
 
     Args:
         string (str): The JSON string containing "True" and "False" strings.
@@ -151,17 +153,25 @@ def lowercase_true_false(string: str) -> str:
     return string.replace("True", "true").replace("False", "false")
 
 
-def remove_final_comma_in_json(string):
+def remove_final_comma_in_json(string: str) -> str:
     """
-    Remove the final comma in a json string, but only for the last row.
+    Removes the final comma in a JSON string, but only if it is in the last row.
+
     Example:
+    Input:
     ```json
     {
-        "Anohter key": 3,
+        "Another key": 3,
         "Overall": 2,
     }
     ```
-    Removes only the comma after the "Overall" key.
+    Output:
+    ```json
+    {
+        "Another key": 3,
+        "Overall": 2
+    }
+    ```
 
     Args:
         string (str): The JSON string containing a final comma.
@@ -173,7 +183,16 @@ def remove_final_comma_in_json(string):
     return re.sub(pattern, "\n}", string)
 
 
-def set_seed(seed):
+def set_seed(seed: int) -> None:
+    """
+    Sets the random seed for various libraries to ensure reproducibility.
+
+    This includes setting the seed for PyTorch, NumPy, and the Python random module. It also configures
+    PyTorch to be deterministic, which can further enhance reproducibility at the cost of performance.
+
+    Args:
+        seed (int): The seed value to use for random number generation.
+    """
     torch.manual_seed(seed)
     torch.cuda.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)  # if using multi-GPU
