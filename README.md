@@ -69,6 +69,7 @@ Command used for the final tests:
 ```bash
 python3 main.py --llm=llama3.1 --seed=42 # or 9876, 47346, 938579834
 ```
+Test accuracies: 0.55, 0.5625, 0.535, 0.535
 
 ### Poster
 
