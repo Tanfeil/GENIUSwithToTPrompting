@@ -22,7 +22,7 @@ pip install -r requirements.txt
 #### Venv
 
 ```bash
-# Make sure you have python 3.8/3.9/3.10
+# Make sure you have python 3.9/3.10
 python -V
 python -m venv my-virtual-env
 ./my-virtual-env/bin/activate
@@ -33,34 +33,51 @@ pip install -r requirements.txt
 If you have issues installing SMAC,
 follow the instructions [here](https://automl.github.io/SMAC3/main/1_installation.html).
 
+#### `example_main.py`
+* Example of how to use SMAC with multi-fidelity optimization.
+* The example uses number of epochs as the fidelity.
+* You could freely expand or shrink the search space depending on your usage. However, the current default hyperaprameter configuration must be contained in your new search space.
 
 ### Data
 We use the `retinamnist` dataset from [MedMNIST](https://medmnist.com/) dataset.
 
 The dataset will be by default automatically downloaded to a `./data` directory.
 
-### Tips
+### Requirements
 
-All code we provide does consider validation and training sets.
-The optimal configuration will then be evaluated on the test sets. 
-
-#### `main.py`
-* Example of how to use SMAC with multi-fidelity optimization.
-* The example uses number of epochs as the fidelity.
-* You could freely expand or shrink the search space depending on your usage. However, the current default hyperaprameter configuration must be contained in your new search space.
-
-#### Plotting
-* We do not provide plotting scripts for the examples.
-  You are allowed to use everything you already know from the lecture.
-  We recommend to use 'matplotlib' or 'seaborn' for plotting.
-* To get an example of how to plot SMAC data (which we used in the example code), you can take a look at
-the [SMAC3 documentation](https://automl.github.io/SMAC3).
-  An example similar to our multi-fidelity example can be found [here](https://automl.github.io/SMAC3/v2.0.1/examples/2_multi_fidelity/1_mlp_epochs.html).
-* You are free to implement and use any other plotting scripts.
-
-## Our code
+#### Python
+Install the requirements from the requirements.txt if not already done
+```bash
+pip install -r requirements.txt
+```
 
 #### Running and installing Ollama
 - go to https://ollama.com/ to download and install ollama
-- make sure ollama is running in the background 
-- you can see an example of how to use ollama in the function `main.py::example_use_llm`
+- make sure ollama is running in the background
+
+### Usage
+To run the code you have to start it via the main.py.
+
+To see the usage run:
+```bash
+python3 main.py -h
+```
+
+You can use wandb to see results if you want.
+
+Command used for the final tests:
+```bash
+python3 main.py 
+```
+
+### Documentation
+
+Code Documentation in /docs
+
+### Poster
+
+Poster in /poster
+
+### Paper
+
+Paper in /paper
