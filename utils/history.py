@@ -86,17 +86,6 @@ class History:
         """
         self.history = {}
 
-    def add_item(self, configuration: Configuration, origin: str, parent: HistoryItem | None = None):
-        """
-        Adds a new history item to the collection.
-
-        Args:
-            configuration (Configuration): The configuration associated with the new history item.
-            origin (str): The origin or source of the configuration.
-            parent (HistoryItem | None): The parent history item, if any.
-        """
-        self.history[configuration] = HistoryItem(configuration, origin, parent)
-
     def __getitem__(self, item: Configuration) -> HistoryItem:
         """
         Retrieves a history item by its associated configuration.
@@ -109,7 +98,7 @@ class History:
         """
         return self.history[item]
 
-    def __contains__(self, item: Configuration):
+    def __contains__(self, item: Configuration) -> bool:
         """
         Checks if a configuration is present in the history.
 
@@ -121,16 +110,32 @@ class History:
         """
         return item in self.history
 
-    def save(self, path):
+    def add_item(self, configuration: Configuration, origin: str, parent: HistoryItem | None = None):
         """
-        Saves the history to a json file.
+        Adds a new history item to the collection.
+
+        Args:
+            configuration (Configuration): The configuration associated with the new history item.
+            origin (str): The origin or source of the configuration.
+            parent (HistoryItem | None): The parent history item, if any.
+        """
+        self.history[configuration] = HistoryItem(configuration, origin, parent)
+
+    def save(self, path: str) -> None:
+        """
+        Saves the history to a JSON file.
 
         Args:
             path (str): The path to save the history to.
         """
         history_dict = {
-            str(config): {"origin": item.origin, "parent": str(item.parent) if item.parent else None,
-                          "performances": item.performances, "performance_predictions": item.performance_predictions}
-            for config, item in self.history.items()}
+            str(config): {
+                "origin": item.origin,
+                "parent": str(item.parent) if item.parent else None,
+                "performances": item.performances,
+                "performance_predictions": item.performance_predictions
+            }
+            for config, item in self.history.items()
+        }
         with open(path, "w") as f:
             json.dump(history_dict, f, indent=4)
