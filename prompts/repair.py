@@ -1,3 +1,17 @@
+"""
+This module contains prompt templates for extracting performance scores from text and structuring the output as JSON blocks.
+
+Prompt Templates:
+- `repair_evaluation_prompt_restricted`: Assists in extracting three specific performance scores (performance potential,
+  efficiency, robustness) from text and providing them as a JSON block. Default values are assigned if scores are not
+  provided.
+- `repair_evaluation_prompt_unrestricted`: Assists in extracting a single performance score (performance potential)
+  from text and providing it as a JSON block. A default value is assigned if the score is not provided.
+
+Imports:
+- `ChatPromptTemplate` from `langchain_core.prompts`: A class for creating chat-based prompts with specified system and
+ user messages.
+"""
 from langchain_core.prompts import ChatPromptTemplate
 
 system_message1 = "You are an expert in extracting JSON data in the correct format from a written text to structure the output."
