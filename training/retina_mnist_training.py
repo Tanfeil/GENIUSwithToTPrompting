@@ -162,7 +162,7 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
             best_model = model.state_dict()
 
     if return_best_model:
-        model.load_state_dict(best_model)
+        model = model.load_state_dict(best_model)
         return model, best_val_acc, training_acc_at_best_val
 
     print(f"Train Accuracy: {training_acc_at_best_val}, Validation Accuracy: {best_val_acc} at fidelity: {epochs}")
