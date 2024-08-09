@@ -1,5 +1,13 @@
-# this file contains the code to train a model given a configuration and return the performance of the model on the
-# given fidelity level
+"""
+This module contains functions to train a PyTorch model on the Retina MNIST dataset with varying fidelities
+and evaluate its performance.
+
+Functions:
+- train_model_with_fidelities: Trains a model with a given configuration and evaluates it based on a specified
+  fidelity level.
+- train_model: Trains a model on the training dataset and evaluates it on the validation and test datasets.
+"""
+
 from copy import deepcopy
 from pathlib import Path
 
@@ -14,17 +22,30 @@ from utils.configurations import Configuration
 
 
 def train_model_with_fidelities(config: Configuration, fidelity: float, fidelity_type: str, val_split: int = 0,
-                                epochs: int = None) -> float:
+                                epochs: int = None) -> (float, float):
     """
-    Trains a model using the given configuration and returns the performance of the model on the given fidelity level.
+    Trains a PyTorch model using the given configuration and evaluates its performance based on the specified
+    fidelity level.
+
     Args:
-        config: Configuration to use for training the model.
-        fidelity: Fidelity level to evaluate the model on. For fidelity_type epochs needs to be a whole number.
-        For dataset_size a float dataset_fraction between 0.0 (even if that doesn't make sense) and 1.0
-        fidelity_type: Type of fidelity to use (epochs, dataset_size).
-        epochs: Number of epochs to train the model for.
+        config (Configuration): Configuration object containing model and training settings.
+        fidelity (float): Fidelity level for training. If `fidelity_type` is "epochs", this should be an integer.
+                          If `fidelity_type` is "dataset_size", this should be a float between 0.0 and 1.0 representing
+                          the fraction of the dataset to be used.
+        fidelity_type (str): Type of fidelity to apply. Options are "epochs" for specifying the number of epochs or
+                             "dataset_size" for specifying the fraction of the dataset to use.
+        val_split (int, optional): The proportion of the dataset to use for validation. Default is 0 (no validation split).
+        epochs (int, optional): Number of epochs for training if using dataset size as fidelity type. Required if
+                                `fidelity_type` is "dataset_size".
+
     Returns:
-        Performance of the model on the given fidelity level.
+        Tuple[float, float]: Tuple containing the performance metrics (validation accuracy and training accuracy)
+                             of the model at the specified fidelity level.
+
+    Raises:
+        ValueError: If `fidelity` is not an integer when `fidelity_type` is "epochs" or if `fidelity` is not within
+                    the range [0.0, 1.0] when `fidelity_type` is "dataset_size". Also raises an error if `epochs`
+                    is not provided when using dataset size fidelity.
     """
     _, _, train_dataset, val_dataset, _ = load_dataset(Path('./data'), 'retinamnist', val_split=val_split)
 
@@ -50,32 +71,42 @@ def train_model_with_fidelities(config: Configuration, fidelity: float, fidelity
         if epochs is None:
             raise ValueError("Number of epochs must be provided when using dataset size fidelity.")
         try:
-            return train_model(model, optimizer, train_dataset, val_dataset, dataset_fraction=fidelity, epochs=epochs, batch_size=batch_size)
+            return train_model(model, optimizer, train_dataset, val_dataset, dataset_fraction=fidelity, epochs=epochs,
+                               batch_size=batch_size)
         except Exception as e:
             print(e)
             return 0.0, 0.0
+    else:
+        raise ValueError(f"Invalid fidelity_type: {fidelity_type}")
 
 
 def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fraction=1.0, batch_size=32,
-                return_best_model=False, early_stopping_type="val_acc"):
+                return_best_model=False, early_stopping_type="val_acc") -> (float, float):
     """
-    Train the given model on the training dataset and evaluate it on the validation dataset.
+    Trains a PyTorch model on the training dataset and evaluates it on the validation and test datasets.
 
     Args:
-        model: PyTorch model to train.
-        train_dataset: Training dataset.
-        val_dataset: Validation dataset.
-        epochs: Number of epochs to train the model.
-        dataset_fraction: Fraction of the training dataset to use for training.
-                                            Default is 1.0 (use the entire training dataset).
-        batch_size: Batch size for training. Default is 32
-        return_best_model: If True, return the model with the best validation accuracy/loss.
+        model: model to be trained.
+        optimizer: Optimizer for training the model.
+        train_dataset (Dataset): Dataset for training.
+        val_dataset (Dataset): Dataset for validation.
+        epochs (int): Number of epochs to train the model.
+        dataset_fraction (float, optional): Fraction of the training dataset to use for training. Default is 1.0
+                                            (use the entire training dataset).
+        batch_size (int, optional): Batch size for training. Default is 32.
+        return_best_model (bool, optional): If True, returns the model with the best validation accuracy or loss.
                                             Default is False.
-        early_stopping_type: Criterion for early stopping. Can be "val_loss" for validation loss
+        early_stopping_type (str, optional): Criterion for early stopping. Can be "val_loss" for validation loss
                                              or "val_acc" for validation accuracy. Default is "val_acc".
 
     Returns:
-        Accuracy of the model on the validation dataset.
+        Tuple[float, float]: If `return_best_model` is False, returns a tuple containing the best validation accuracy
+                             and training accuracy at the end of training. If `return_best_model` is True, returns
+                             a tuple containing the best model, best validation accuracy, and training accuracy at
+                             the point of best validation performance.
+
+    Raises:
+        ValueError: If an unsupported early stopping type is provided.
     """
     _, _, _, _, test_set = load_dataset(Path("./data"), "retinamnist")
     subset_size = int(len(train_dataset) * dataset_fraction)
@@ -155,14 +186,14 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
             {str(model): test_acc, "training_acc": train_acc, "validation_acc": val_acc, "test_acc": test_acc})
 
         # Early Stopping based on Validation Loss
-        if early_stopping_type=="val_loss":
+        if early_stopping_type == "val_loss":
             if val_loss < best_val_loss:
                 best_val_loss = val_loss
                 best_val_acc = val_acc
                 training_acc_at_best_val = train_acc / 100
                 best_model = model.state_dict()
         # Early Stopping based on Validation Accuracy
-        elif early_stopping_type=="val_acc":
+        elif early_stopping_type == "val_acc":
             if val_acc > best_val_acc:
                 best_val_acc = val_acc
                 training_acc_at_best_val = train_acc / 100
@@ -176,4 +207,3 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
 
     print(f"Train Accuracy: {training_acc_at_best_val}, Validation Accuracy: {best_val_acc} at fidelity: {epochs}")
     return best_val_acc, training_acc_at_best_val
-
