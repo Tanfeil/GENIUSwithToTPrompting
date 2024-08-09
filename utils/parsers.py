@@ -40,7 +40,7 @@ class OperatorParser:
         Initializes an OperatorParser instance.
 
         Args:
-            max_number_of_operators (int): The maximum number of function calls to extract from the response (default is 5).
+            max_number_of_operators (int, optional): The maximum number of function calls to extract from the response (default is 5).
         """
         self.numbered_list_parser = NumberedListOutputParser()
         self.max_number_of_operators = max_number_of_operators
