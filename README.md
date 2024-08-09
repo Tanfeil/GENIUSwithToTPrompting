@@ -70,10 +70,6 @@ Command used for the final tests:
 python3 main.py 
 ```
 
-### Documentation
-
-Code Documentation in /docs
-
 ### Poster
 
 Poster in /poster
