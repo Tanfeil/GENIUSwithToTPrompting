@@ -18,8 +18,8 @@ user_message1 = """Your task is to modify the existing architecture and hyperpar
 The task of the model is to classify images from the RetinaMNIST dataset which is a medical dataset of retinal images. The images are of the size 28x28 and there are 5 classes. 
 
 The architecture of the final model is as follows: 
-- first, we have convolutional layers with optional batch normalization and ReLU activation functions where you can specify the number of filters, kernel size and whether to use batch normalization or not.
-- then, you can choose to use max or average pooling with a specified pool size.
+- first, we have convolutional layers with optional batch normalization and ReLU activation functions where you can specify the number of filters, kernel size and whether to use batch normalization or not. After each convolutional layer, there is a max pooling layer with kernel size of 2 and stride of 2 (fixed, you can't change).
+- then, you can choose to use adaptive average pooling with pooling size of 1 or no pooling at all (none).
 - next, you can add fully connected layers with ReLU activation functions where you can specify the number of units (you don't need to add a final layer with 5 units as it will be added automatically).
 
 ### Current Configuration Performance Trace 
@@ -40,7 +40,7 @@ Please provide a configuration for the next candidate that is diverse from the o
 1. **Change the number of filters in one or more convolutional layers.**
 2. **Change the kernel size in one or more convolutional layers.**
 3. **Add or remove batch normalization.**
-4. **Change the pooling type (Max or Average pooling) or the pooling size.**
+4. **Change the pooling type (None or Average pooling) or the pooling size.**
 5. **Change the number of units in one or more fully connected layers.**
 6. **Change the dropout rate.**
 7. **Change the learning rate.**
@@ -55,7 +55,7 @@ You should output the configuration as a JSON code block that looks like this:
     "conv_layer_channels": [x, y, ...],// list of integers with at least two elements
     "conv_layer_kernel_sizes": [x, y, ...],// list of integers with the same length as conv_layer_channels
     "conv_layer_batch_norm": x, // bool 
-    "pooling_type": "max" or "average",
+    "pooling_type": "none" or "average",
     "pooling_size": x, // integer
     "fc_layer_units": [x, ...], // list of integers with at least one element
     "dropout_rate": x, // float
@@ -64,7 +64,7 @@ You should output the configuration as a JSON code block that looks like this:
     "optimizer": "adam" or "adamw" or "sgd", 
     "beta1": x, // float only for adam and adamw (don't mention if not applicable)
     "beta2": x, // float only for adam and adamw (don't mention if not applicable)
-    "adamgrad": x, // bool only for adam and adamw (don't mention if not applicable)
+    "amsgrad": x, // bool only for adam and adamw (don't mention if not applicable)
     "momentum": x, // float only for sgd (don't mention if not applicable)
     "nesterov": x, // bool only for sgd (don't mention if not applicable)
     "weight_decay": x // float or null
@@ -82,8 +82,8 @@ user_message2 = """Your task is to modify the existing architecture and hyperpar
 The task of the model is to classify images from the RetinaMNIST dataset which is a medical dataset of retinal images. The images are of the size 28x28 and there are 5 classes. 
 
 The architecture of the final model is as follows: 
-- first, we have convolutional layers with optional batch normalization and ReLU activation functions where you can specify the number of filters, kernel size and whether to use batch normalization or not.
-- then, you can choose to use max or average pooling with a specified pool size.
+- first, we have convolutional layers with optional batch normalization and ReLU activation functions where you can specify the number of filters, kernel size and whether to use batch normalization or not. After each convolutional layer, there is a max pooling layer with kernel size of 2 and stride of 2 (fixed, you can't change).
+- then, you can choose to use adaptive average pooling with pooling size of 1 or no pooling at all (none).
 - next, you can add fully connected layers with ReLU activation functions where you can specify the number of units (you don't need to add a final layer with 5 units as it will be added automatically).
 
 ### Current Configuration Performance Trace
@@ -109,7 +109,7 @@ You should output the configuration as a JSON code block that looks like this:
     "conv_layer_channels": [x, y, ...],// list of integers with at least two elements
     "conv_layer_kernel_sizes": [x, y, ...],// list of integers with the same length as conv_layer_channels
     "conv_layer_batch_norm": x, // bool 
-    "pooling_type": "max" or "average",
+    "pooling_type": "none" or "average",
     "pooling_size": x, // integer
     "fc_layer_units": [x, ...], // list of integers with at least one element
     "dropout_rate": x, // float
@@ -118,7 +118,7 @@ You should output the configuration as a JSON code block that looks like this:
     "optimizer": "adam" or "adamw" or "sgd", 
     "beta1": x, // float only for adam and adamw (don't mention if not applicable)
     "beta2": x, // float only for adam and adamw (don't mention if not applicable)
-    "adamgrad": x, // bool only for adam and adamw (don't mention if not applicable)
+    "amsgrad": x, // bool only for adam and adamw (don't mention if not applicable)
     "momentum": x, // float only for sgd (don't mention if not applicable)
     "nesterov": x, // bool only for sgd (don't mention if not applicable)
     "weight_decay": x // float or null
@@ -136,8 +136,8 @@ user_message3 = """Your task is to modify the existing architecture and hyperpar
 The task of the model is to classify images from the RetinaMNIST dataset which is a medical dataset of retinal images. The images are of the size 28x28 and there are 5 classes. 
 
 The architecture of the final model is as follows: 
-- first, we have convolutional layers with optional batch normalization and ReLU activation functions where you can specify the number of filters, kernel size and whether to use batch normalization or not.
-- then, you can choose to use max or average pooling with a specified pool size.
+- first, we have convolutional layers with optional batch normalization and ReLU activation functions where you can specify the number of filters, kernel size and whether to use batch normalization or not. After each convolutional layer, there is a max pooling layer with kernel size of 2 and stride of 2 (fixed, you can't change).
+- then, you can choose to use adaptive average pooling with pooling size of 1 or no pooling at all (none).
 - next, you can add fully connected layers with ReLU activation functions where you can specify the number of units (you don't need to add a final layer with 5 units as it will be added automatically).
 
 ### Current Configuration Performance Trace
@@ -160,7 +160,7 @@ You can make up to five changes by outputting a list of five change modification
 4. Remove convolutional layer -> remove_conv_layer(index_of_layer_to_remove: int)
 5. Deactivate/remove batch normalization -> remove_batch_normalization()
 6. Activate/add batch normalization -> add_batch_normalization()
-7. Switch pooling type (switches between max and average) -> switch_pooling_type()
+7. Switch pooling type (switches between none and global average) -> switch_pooling_type()
 8. Change number of units in fully connected layers -> change_hidden_units(list_of_unit_numbers: List[int]) 
 9. Add fully connected layer -> add_fully_connected_layer(number_of_units: int)
 10. Remove fully connected layer -> remove_fully_connected_layer(index_of_layer: int)
