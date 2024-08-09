@@ -108,7 +108,7 @@ if __name__ == "__main__":
              Therefore only candidates_to_generate[0] has an effect. Other indices are ignored"""
     )
     argparser.add_argument(
-        "--val_split", type=int, default=0, help="""Choose how many samples should be moved from the training data
+        "--val_split", type=int, default=100, help="""Choose how many samples should be moved from the training data
          set to the validation data set."""
     )
     argparser.add_argument(
