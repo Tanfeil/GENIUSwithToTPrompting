@@ -2,7 +2,8 @@
 This module defines the `Configuration` class, which represents a machine learning model configuration.
 
 The `Configuration` class is used to encapsulate various hyperparameters and structural elements of a neural network. 
-It provides methods for creating, modifying, and managing configurations, and supports conversion to and from dictionary formats.
+It provides methods for creating, modifying, and managing configurations, and supports conversion to and
+from dictionary formats.
 
 The class includes:
 - Initialization with parameters from a dictionary.
@@ -58,7 +59,7 @@ class Configuration:
         conv_layer_channels (List[int]): Number of channels in each convolutional layer.
         conv_layer_kernel_sizes (List[int]): Kernel sizes for each convolutional layer.
         conv_layer_batch_norm (bool): Whether to use batch normalization in convolutional layers.
-        pooling_type (str): Type of pooling ('max' or 'avg').
+        pooling_type (str): Type of pooling ('max', 'avg', or 'none').
         fc_layer_units (List[int]): Number of units in each fully connected layer.
         learning_rate (float): Learning rate for the optimizer.
         batch_size (int): Batch size for training.
@@ -66,10 +67,11 @@ class Configuration:
         dropout_rate (float): Dropout rate to be applied.
         beta1 (float | None): First beta parameter for 'adam' or 'adamw' optimizers.
         beta2 (float | None): Second beta parameter for 'adam' or 'adamw' optimizers.
-        amsgrad (float | None): amsgrad parameter for 'adam' or 'adamw' optimizers.
+        amsgrad (float | None): AMSGrad parameter for 'adam' or 'adamw' optimizers.
         momentum (float | None): Momentum parameter for 'sgd' optimizer.
         nesterov (bool | None): Whether to use Nesterov momentum for 'sgd' optimizer.
         weight_decay (float): Weight decay parameter.
+        seed (int): Seed value for reproducibility.
     """
 
     def __init__(self, config_dict: dict, seed: int):
@@ -119,31 +121,6 @@ class Configuration:
                 setattr(self, key, DEFAULT_CONFIG[key])
 
         self.seed = seed
-
-    def to_dict(self) -> dict:
-        """
-        Converts the configuration to a dictionary.
-
-        Returns:
-            dict: Dictionary representation of the configuration.
-        """
-        return {
-            "conv_layer_channels": self.conv_layer_channels,
-            "conv_layer_kernel_sizes": self.conv_layer_kernel_sizes,
-            "conv_layer_batch_norm": self.conv_layer_batch_norm,
-            "pooling_type": self.pooling_type,
-            "fc_layer_units": self.fc_layer_units,
-            "learning_rate": self.learning_rate,
-            "batch_size": self.batch_size,
-            "optimizer": self.optimizer,
-            "dropout_rate": self.dropout_rate,
-            "beta1": self.beta1,
-            "beta2": self.beta2,
-            "amsgrad": self.amsgrad,
-            "momentum": self.momentum,
-            "nesterov": self.nesterov,
-            "weight_decay": self.weight_decay
-        }
 
     def __str__(self) -> str:
         """
@@ -200,6 +177,31 @@ class Configuration:
             self.weight_decay
         ))
 
+    def to_dict(self) -> dict:
+        """
+        Converts the configuration to a dictionary.
+
+        Returns:
+            dict: Dictionary representation of the configuration.
+        """
+        return {
+            "conv_layer_channels": self.conv_layer_channels,
+            "conv_layer_kernel_sizes": self.conv_layer_kernel_sizes,
+            "conv_layer_batch_norm": self.conv_layer_batch_norm,
+            "pooling_type": self.pooling_type,
+            "fc_layer_units": self.fc_layer_units,
+            "learning_rate": self.learning_rate,
+            "batch_size": self.batch_size,
+            "optimizer": self.optimizer,
+            "dropout_rate": self.dropout_rate,
+            "beta1": self.beta1,
+            "beta2": self.beta2,
+            "amsgrad": self.amsgrad,
+            "momentum": self.momentum,
+            "nesterov": self.nesterov,
+            "weight_decay": self.weight_decay
+        }
+
     def create_optimizer(self, model: nn.Module) -> torch.optim.Optimizer:
         """
         Creates an optimizer for the given model based on the configuration.
@@ -212,7 +214,7 @@ class Configuration:
         """
         if self.optimizer == "sgd":
             return optim.SGD(model.parameters(), lr=self.learning_rate, momentum=self.momentum, nesterov=self.nesterov,
-                              weight_decay=self.weight_decay)
+                             weight_decay=self.weight_decay)
         elif self.optimizer == "adamw":
             return optim.AdamW(model.parameters(), lr=self.learning_rate, betas=(self.beta1, self.beta2),
                                weight_decay=self.weight_decay, amsgrad=self.amsgrad)
@@ -240,7 +242,7 @@ class Configuration:
         # Add convolutional layers
         for out_channels, kernel_size in zip(self.conv_layer_channels, self.conv_layer_kernel_sizes):
             if kernel_size > current_size:
-                break # Skip if kernel size is larger than current size
+                break  # Skip if kernel size is larger than current size
 
             layers.append(nn.Conv2d(input_channels, out_channels, kernel_size))
             if self.conv_layer_batch_norm:
