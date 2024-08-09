@@ -11,28 +11,25 @@ ml.informatik.uni-freiburg.de/~biedenka/dwx_compressed.tar.gz
 """
 from __future__ import annotations
 
+import logging
 import os
 import random
-from typing import Callable, Iterable
-from typing_extensions import TypeAlias
-from torch.utils.data import Subset
-
-import torch
-
-import logging
 from pathlib import Path
+from typing import Callable, Iterable
 
 import medmnist
-
+import torch
+from torch.utils.data import Subset
 from torchvision import transforms
 from torchvision.datasets import ImageFolder
-
+from typing_extensions import TypeAlias
 
 logger = logging.getLogger(__name__)
 
 HERE = Path(__file__).absolute().parent / "data"
 
 Dimensions: TypeAlias = tuple[int, int, int]
+
 
 def load_dataset(
         datadir: Path,
@@ -88,7 +85,8 @@ def load_dataset(
         additional_val_dataset = Subset(initial_train_dataset, val_indices)
         val_dataset = torch.utils.data.ConcatDataset([val_dataset, additional_val_dataset])
 
-        print(type(train_dataset), len(train_dataset), type(val_dataset), len(val_dataset), type(test_dataset), len(test_dataset))
+        print(type(train_dataset), len(train_dataset), type(val_dataset), len(val_dataset), type(test_dataset),
+              len(test_dataset))
 
         dimensions = (info['n_channels'], img_width, img_height)
         num_classes = len(info['label'])
