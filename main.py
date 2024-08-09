@@ -37,39 +37,6 @@ from prompts.repair import repair_evaluation_prompt_unrestricted, repair_evaluat
 from training.retina_mnist_training import train_model_with_fidelities, train_model
 
 
-def example_use_llm():
-    """
-    Demonstrates how to use the Ollama language model (LLM) with a defined chat template to generate responses.
-
-    This function sets up a simple prompt template, initializes the LLM,
-    and generates responses based on the provided inputs.
-    It serves as an example of how to integrate and use the LLM in a practical scenario.
-
-    Example usage:
-        - Defines a prompt template with a system message and user prompt.
-        - Initializes the LLM with default parameters.
-        - Generates and prints responses for different topics.
-    """
-    # define a prompt template
-    prompt_template = ChatPromptTemplate.from_messages([
-        ("system", "You are a helpful assistant"),
-        ("user", "tell me a joke about {topic}")
-    ])
-
-    # initialize the llm
-    llm = init_ollama()
-
-    # define the prompt inputs
-    prompt_inputs = [
-        {"topic": "chickens"},
-        {"topic": "penguins"},
-    ]
-
-    # generate responses
-    responses = generate_llm_response(prompt_inputs, prompt_template, llm)
-    print(responses)
-
-
 if __name__ == "__main__":
     argparser = ArgumentParser(
         prog='main',
