@@ -13,9 +13,7 @@ Dependencies:
 
 from __future__ import annotations
 
-import json
 import math
-import os.path
 from typing import Dict, Any, List, Tuple, Callable
 
 import wandb
@@ -81,23 +79,34 @@ class ToTOptimizer:
         Initializes the ToTOptimizer with the given parameters.
 
         Args:
-            llm_params: Dictionary containing the parameters to initialize the LLM model.
-            generation_prompt_template: ChatPromptTemplate used to generate the initial candidates.
-            initial_evaluation_prompt_template: ChatPromptTemplate used to evaluate the initial candidates.
-            modification_prompt_template: ChatPromptTemplate used to generate modifications for the candidates.
-            modification_prompt_type: Type of the modification prompt (either 'full_config' or 'change_operators').
-            continous_evaluation_prompt_template: ChatPromptTemplate used for continuous evaluation of candidates.
-            initial_evaluation_prompt_type: Type of evaluation prompt for the initial optimization (either "restricted" or "unrestricted").
-            continous_evaluation_prompt_type: Type of evaluation prompt for continuous optimization (either "restricted" or "unrestricted").
-            evaluation_repair_template: ChatPromptTemplate used for the json output repair of the performance evaluation.
-            problem: Function that evaluates the performance of a configuration at a given fidelity level.
-            fidelity_type: Type of fidelity for the optimization.
-            fidelity_levels: List of fidelity levels to use for the optimization process.
-            population_sizes: List of population sizes to use at each fidelity level.
-            candidates_to_generate: List of numbers of candidates to generate at each fidelity level.
-            num_parents_to_use: Number of parents to use for generating modifications.
-            epochs: Number of epochs to train the model for if the fidelity type is not 'epochs'.
-            seed: Random seed for reproducibility.
+            llm_params (Dict[str, Any]): Dictionary containing the parameters to initialize the LLM model.
+            generation_prompt_template (ChatPromptTemplate): Template used to generate the initial candidates.
+            initial_evaluation_prompt_template (ChatPromptTemplate): Template used to evaluate the initial candidates.
+            modification_prompt_template (ChatPromptTemplate): Template used to generate modifications for the
+             candidates.
+            modification_prompt_type (str): Type of the modification prompt (either 'full_config' or 'change_operators').
+            continous_evaluation_prompt_template (ChatPromptTemplate): Template used for continuous evaluation of
+             candidates.
+            initial_evaluation_prompt_type (str): Type of evaluation prompt for the initial optimization
+             (either "restricted" or "unrestricted").
+            continous_evaluation_prompt_type (str): Type of evaluation prompt for continuous optimization
+             (either "restricted" or "unrestricted").
+            evaluation_repair_template (ChatPromptTemplate): Template used for the JSON output repair of the
+             performance evaluation.
+            problem (Callable[[Configuration, int, str, int, int], float]): Function that evaluates the performance of
+             a configuration at a given fidelity level.
+            fidelity_type (str, optional): Type of fidelity for the optimization. Defaults to "epochs".
+            fidelity_levels (Tuple[int] | List[int], optional): List of fidelity levels to use for the optimization
+             process. Defaults to (2, 5, 10, 20).
+            population_sizes (Tuple[int] | List[int], optional): List of population sizes to use at each fidelity level.
+             Defaults to (100, 40, 10, 5).
+            candidates_to_generate (Tuple[int] | List[int], optional): List of numbers of candidates to generate at
+             each fidelity level. Defaults to (150, 60, 20, 10).
+            num_parents_to_use (int, optional): Number of parents to use for generating modifications. Defaults to 1.
+            epochs (int, optional): Number of epochs to train the model for if the fidelity type is not 'epochs'.
+             Defaults to 20.
+            seed (int, optional): Random seed for reproducibility. Defaults to 42.
+            val_split (int, optional): Validation split. Defaults to 0.
         """
         # save the parameters
         self.fidelity_type = fidelity_type
@@ -127,9 +136,6 @@ class ToTOptimizer:
 
         # initialize the history which keeps track of the performance of the candidates and how they were generated
         self.history = History()
-
-        # initialize wandb
-        wandb.init(project="tot-optimization")
 
         wandb.config.update({
             "llm_params": llm_params,
@@ -170,7 +176,7 @@ class ToTOptimizer:
         Creates a Configuration object from a dictionary.
 
         Args:
-            candidate_dict: Dictionary containing the configuration parameters.
+            candidate_dict (Dict[str, Any]): Dictionary containing the configuration parameters.
 
         Returns:
             Configuration: The created Configuration object.
@@ -208,8 +214,8 @@ class ToTOptimizer:
         Generates modifications for the given candidates using the LLM.
 
         Args:
-            candidates: List of configurations to modify.
-            candidates_to_generate: Number of modifications to generate in total.
+            candidates (List[Configuration]): List of configurations to modify.
+            candidates_to_generate (int): Number of modifications to generate in total.
 
         Returns:
             List[Configuration]: List of modified configurations.
@@ -257,12 +263,13 @@ class ToTOptimizer:
 
         return generated_modified_configurations
 
-    def build_trace_string_from_history(self, history) -> str:
+    def build_trace_string_from_history(self, history: List[Tuple[Configuration, Any]]) -> str:
         """
         Builds a trace string representation from the candidate's history.
 
         Args:
-            history: List of history entries, where each entry is a tuple of a candidate and its performances.
+            history (List[Tuple[Configuration, Any]]): List of history entries, where each entry
+             is a tuple of a candidate and its performances.
 
         Returns:
             str: String representation of the trace.
@@ -278,7 +285,7 @@ class ToTOptimizer:
         Collects the history of a candidate including its parent configurations and performance.
 
         Args:
-            candidate: The candidate configuration to collect history for.
+            candidate (Configuration): The candidate configuration to collect history for.
 
         Returns:
             List[Tuple[Configuration, Any]]: List of tuples containing configurations and their performances.
@@ -298,8 +305,8 @@ class ToTOptimizer:
         Applies the given modifications to a candidate configuration to generate modified configurations.
 
         Args:
-            modifications: List of modifications to apply.
-            candidate: The candidate configuration to apply the modifications to.
+            modifications (List[Tuple[str, List[Any], Dict[str, Any]]]): List of modifications to apply.
+            candidate (Configuration): The candidate configuration to apply the modifications to.
 
         Returns:
             List[Configuration]: List of modified configurations.
@@ -314,7 +321,7 @@ class ToTOptimizer:
         Predicts the performance of the given candidates using the LLM.
 
         Args:
-            candidates: List of configurations to evaluate.
+            candidates (List[Configuration]): List of configurations to evaluate.
 
         Returns:
             List[float]: List of predicted performance metrics for the configurations.
@@ -333,9 +340,9 @@ class ToTOptimizer:
         Predicts the performance of given inputs using the LLM.
 
         Args:
-            inputs: List of inputs for the LLM.
-            prompt_template: Template used for evaluating the performance.
-            evaluation_type: Type of evaluation (either "restricted" or "unrestricted").
+            inputs (List[Dict[str, str]]): List of inputs for the LLM.
+            prompt_template (ChatPromptTemplate): Template used for evaluating the performance.
+            evaluation_type (str): Type of evaluation (either "restricted" or "unrestricted").
 
         Returns:
             List[float]: List of predicted performance metrics.
@@ -374,8 +381,8 @@ class ToTOptimizer:
         Adds performance predictions to the history.
 
         Args:
-            candidates: List of configurations for which predictions were made.
-            predicted_performances: List of predicted performance metrics.
+            candidates (List[Configuration]): List of configurations for which predictions were made.
+            predicted_performances (List[float]): List of predicted performance metrics.
         """
         for candidate, performance_prediction in zip(candidates, predicted_performances):
             if candidate not in self.history:
@@ -387,7 +394,7 @@ class ToTOptimizer:
         Predicts the performance of the given candidates considering their history.
 
         Args:
-            candidates: List of configurations to evaluate.
+            candidates (List[Configuration]): List of configurations to evaluate.
 
         Returns:
             List[float]: List of predicted performance metrics for the configurations.
@@ -411,8 +418,8 @@ class ToTOptimizer:
         Evaluates the performance of candidates using a given fidelity level.
 
         Args:
-            candidates: List of configurations to evaluate.
-            fidelity: Fidelity level to use for evaluation.
+            candidates (List[Configuration]): List of configurations to evaluate.
+            fidelity (int): Fidelity level to use for evaluation.
 
         Returns:
             List[float]: List of performance metrics for the configurations.
@@ -533,7 +540,7 @@ class ToTOptimizer:
         # log the test performance and the top 3 candidate performances (validation)
         wandb.log({"test_acc": ordered_population[0][1]})
         for i, (candidate, performance) in enumerate(self.top_3_candidates):
-            wandb.log({f"top_{i+1}_validation_acc": performance})
+            wandb.log({f"top_{i + 1}_validation_acc": performance})
 
         return self.best_configuration
 
