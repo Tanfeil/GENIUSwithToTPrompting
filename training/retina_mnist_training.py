@@ -1,5 +1,6 @@
 # this file contains the code to train a model given a configuration and return the performance of the model on the
 # given fidelity level
+from copy import deepcopy
 from pathlib import Path
 
 import torch
@@ -150,17 +151,17 @@ def train_model(model, optimizer, train_dataset, val_dataset, epochs, dataset_fr
             f'''Epoch {epoch + 1}/{epochs}, Training Loss: {train_loss:.4f}, Training Accuracy: {train_acc:.2f}%,
              Validation Accuracy: {val_acc * 100:.2f}%, Test Accuracy: {test_acc * 100:.2f}%''')
 
-        # log
-        wandb.log({str(model): test_acc, "training_acc": train_acc, "validation_acc": val_acc, "test_acc": test_acc})
-
-        # log per model
-        wandb.log({f"training_acc_{str(model)}": train_acc, f"validation_acc_{str(model)}": val_acc,
-                   f"test_acc_{str(model)}": test_acc})
+        # # log
+        # wandb.log({str(model): test_acc, "training_acc": train_acc, "validation_acc": val_acc, "test_acc": test_acc})
+        #
+        # # log per model
+        # wandb.log({f"training_acc_{str(model)}": train_acc, f"validation_acc_{str(model)}": val_acc,
+        #            f"test_acc_{str(model)}": test_acc})
 
         if val_acc > best_val_acc:
             best_val_acc = val_acc
             training_acc_at_best_val = train_acc / 100
-            best_model = model.state_dict()
+            best_model = deepcopy(model.state_dict())
 
     if return_best_model:
         model.load_state_dict(best_model)
