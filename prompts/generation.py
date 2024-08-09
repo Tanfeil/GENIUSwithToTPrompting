@@ -2,8 +2,10 @@
 This module contains prompt templates for generating configurations in neural architecture search.
 
 Prompt Templates:
-- `generation_prompt_template1`: Generates diverse and promising configurations based on a given history of configurations.
-- `generation_prompt_template2`: Generates configurations aiming to maximize performance, based on a given history of configurations.
+- `generation_prompt_template1`: Generates diverse and promising configurations based on a given history
+ of configurations.
+- `generation_prompt_template2`: Generates configurations aiming to maximize performance, based on a given history
+ of configurations.
 
 Imports:
 - `ChatPromptTemplate` from `langchain_core.prompts`: A class for creating chat-based prompts.
