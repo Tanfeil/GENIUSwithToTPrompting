@@ -4,8 +4,10 @@ This module contains prompt templates for evaluating configurations in neural ar
 Prompt Templates:
 - `evaluation_prompt_restricted`: Evaluates configurations based on performance, efficiency, and robustness.
 - `evaluation_prompt_unrestricted`: Evaluates configurations based solely on performance potential.
-- `continuous_evaluation_prompt_restricted`: Evaluates configurations with a reference list based on performance, efficiency, and robustness.
-- `continuous_evaluation_prompt_unrestricted`: Evaluates configurations with a reference list based solely on performance potential.
+- `continuous_evaluation_prompt_restricted`: Evaluates configurations with a reference list based on performance,
+ efficiency, and robustness.
+- `continuous_evaluation_prompt_unrestricted`: Evaluates configurations with a reference list based solely on
+ performance potential.
 
 Imports:
 - `ChatPromptTemplate` from `langchain_core.prompts`: A class for creating chat-based prompts.
