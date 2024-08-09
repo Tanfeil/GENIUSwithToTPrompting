@@ -1,5 +1,6 @@
 """
-This module provides functionalities for interacting with a large language model (LLM) using the ChatOllama adapter from the LangChain library.
+This module provides functionalities for interacting with a large language model (LLM) using the
+ChatOllama adapter from the LangChain library.
 It includes functions to initialize the LLM, generate responses, and handle JSON output parsing.
 
 Dependencies:
@@ -12,7 +13,8 @@ Dependencies:
 Functions:
 - `init_ollama`: Initializes and returns a ChatOllama model instance.
 - `generate_llm_response`: Generates responses from the LLM using a prompt template and an optional JSON output parser.
-- `generate_chained_llm_response`: Generates a series of responses where each response is used as input for the next prompt.
+- `generate_chained_llm_response`: Generates a series of responses where each response is used as
+input for the next prompt.
 """
 
 import json
@@ -42,11 +44,14 @@ def init_ollama(
 
     Args:
         model (str): The model version to use (default: "llama3.1").
-        temperature (float): Sampling temperature (default: 0).
-        top_k (int): The top-k sampling parameter (default: 40).
-        top_p (float): The top-p sampling parameter (default: 0.9).
-        num_ctx (int): Number of context tokens (default: 8192).
-        num_predict (int): Number of tokens to predict (default: -1, which means no limit).
+        temperature (float): Sampling temperature (default: 0). Controls the randomness of predictions;
+         higher values make the output more random.
+        top_k (int): The top-k sampling parameter (default: 40). Limits sampling to the top k most probable tokens.
+        top_p (float): The top-p sampling parameter (default: 0.9). Implements nucleus sampling by selecting from the
+         top tokens with a cumulative probability up to p.
+        num_ctx (int): Number of context tokens (default: 8196).
+        num_predict (int): Number of tokens to predict (default: 4096).
+        model_kwargs (dict): Additional keyword arguments to pass to the model configuration (default: {}).
 
     Returns:
         ChatOllama: An instance of the ChatOllama model with the specified configuration.
@@ -98,7 +103,8 @@ def generate_llm_response(prompt_inputs: List[Dict[str, str]], prompt_template: 
 
 
 def generate_chained_llm_response(prompt_inputs: List[Dict[str, str]], prompt_template: ChatPromptTemplate,
-                                  chat_model: ChatOllama, parser: Union[JsonOutputParser, OperatorParser], use_tqdm: bool=True) -> List[
+                                  chat_model: ChatOllama, parser: Union[JsonOutputParser, OperatorParser],
+                                  use_tqdm: bool = True) -> List[
     dict]:
     """
     Generates a series of responses where each response is used as input for the next prompt.
