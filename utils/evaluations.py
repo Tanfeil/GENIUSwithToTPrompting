@@ -103,21 +103,6 @@ class Evaluation:
         """
         return self.to_dict() == other.to_dict()
 
-    def performance(self) -> float:
-        """
-        Calculates the overall performance score based on the weighted sum of metrics.
-
-        Returns:
-            float: The weighted sum of performance metrics.
-        """
-        # Calculate the weighted sum
-        weighted_sum = (
-                self.performance_potential * self.weights.get("performance_potential", 0.0) +
-                self.efficiency * self.weights.get("efficiency", 0.0) +
-                self.robustness * self.weights.get("robustness", 0.0)
-        )
-        return weighted_sum
-
     def __lt__(self, other: 'Evaluation') -> bool:
         """
         Compares two Evaluation objects to determine if the current object is less than the other.
@@ -165,3 +150,18 @@ class Evaluation:
             bool: True if the current evaluation is greater than or equal to the other, otherwise False.
         """
         return not self < other
+
+    def performance(self) -> float:
+        """
+        Calculates the overall performance score based on the weighted sum of metrics.
+
+        Returns:
+            float: The weighted sum of performance metrics.
+        """
+        # Calculate the weighted sum
+        weighted_sum = (
+                self.performance_potential * self.weights.get("performance_potential", 0.0) +
+                self.efficiency * self.weights.get("efficiency", 0.0) +
+                self.robustness * self.weights.get("robustness", 0.0)
+        )
+        return weighted_sum
