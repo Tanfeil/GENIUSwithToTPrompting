@@ -41,7 +41,8 @@ def example_use_llm():
     """
     Demonstrates how to use the Ollama language model (LLM) with a defined chat template to generate responses.
 
-    This function sets up a simple prompt template, initializes the LLM, and generates responses based on the provided inputs.
+    This function sets up a simple prompt template, initializes the LLM,
+    and generates responses based on the provided inputs.
     It serves as an example of how to integrate and use the LLM in a practical scenario.
 
     Example usage:
@@ -77,15 +78,18 @@ if __name__ == "__main__":
     argparser.add_argument("--llm", type=str, default="mistral", help="Language model to use.")
     argparser.add_argument(
         "--temperature", type=float, default=None,
-        help="Temperature value to control randomness in text generation. Lower values make the output more deterministic, while higher values increase diversity."
+        help="""Temperature value to control randomness in text generation. Lower values make the output more
+         deterministic, while higher values increase diversity."""
     )
     argparser.add_argument(
         "--top_k", type=int, default=None,
-        help="Limits the number of words considered to the top-k most probable ones. Higher values allow more diversity, while lower values make predictions more conservative."
+        help="""Limits the number of words considered to the top-k most probable ones. Higher values allow more
+         diversity, while lower values make predictions more conservative."""
     )
     argparser.add_argument(
         "--top_p", type=float, default=None,
-        help="Nucleus sampling: limits the selection to the top-p cumulative probabilities. Values between 0 and 1, with smaller values being more conservative and larger values allowing more diversity."
+        help="""Nucleus sampling: limits the selection to the top-p cumulative probabilities. Values between 0 and 1,
+         with smaller values being more conservative and larger values allowing more diversity."""
     )
     argparser.add_argument(
         "--num_ctx", type=int, default=None,
@@ -118,7 +122,8 @@ if __name__ == "__main__":
     )
     argparser.add_argument(
         "--population_sizes", type=str, default=None,
-        help="Specifies different population sizes for evaluation, e.g., as comma-separated values. Need to be at least two."
+        help="""Specifies different population sizes for evaluation, e.g., as comma-separated values. Need to be at
+         least two."""
     )
     argparser.add_argument(
         "--candidates_to_generate", type=str, default=None,
