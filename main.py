@@ -37,7 +37,7 @@ from training.retina_mnist_training import train_model_with_fidelities, train_mo
 
 if __name__ == "__main__":
     # initialize wandb
-    wandb.init(project="tot-optimization")
+    wandb.init(project="tot-optimization_kxl")
 
     # initialize argument parser
     argparser = ArgumentParser(
@@ -197,6 +197,13 @@ if __name__ == "__main__":
 
     model = optimizer.best_configuration.create_pytorch_model(input_size=(28, 28))
     model_optimizer = optimizer.best_configuration.create_optimizer(model)
+
+    wandb.log({'history': optimizer.history})
+    optimizer.chat_history.save_json("chat_history.json")
+    artifact = wandb.Artifact("chat_history", type="dataset")
+    artifact.add_file("chat_history.json")
+
+    wandb.log_artifact(artifact)
 
     i, b, train_set, val_set, test_set = load_dataset(Path("./data"), "retinamnist")
 

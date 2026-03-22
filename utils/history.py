@@ -140,3 +140,21 @@ class History:
         }
         with open(path, "w") as f:
             json.dump(history_dict, f, indent=4)
+
+class ChatHistory:
+    def __init__(self):
+        self.entries = []
+
+    def add(self, prompt: str, response: str):
+        self.entries.append({
+            "prompt": prompt,
+            "response": response
+        })
+
+    def to_dict(self):
+        return {"chat_history": self.entries}
+
+    def save_json(self, filename: str):
+        import json
+        with open(filename, "w") as f:
+            json.dump(self.to_dict(), f, indent=4)

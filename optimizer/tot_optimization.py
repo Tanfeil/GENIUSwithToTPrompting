@@ -25,7 +25,7 @@ from llm import init_ollama, generate_chained_llm_response, generate_llm_respons
 from utils.configurations import Configuration
 from utils.evaluations import Evaluation
 from utils.helpers import performances_to_str
-from utils.history import History
+from utils.history import History, ChatHistory
 from utils.parsers import OperatorParser
 
 
@@ -137,6 +137,8 @@ class ToTOptimizer:
         # initialize the history which keeps track of the performance of the candidates and how they were generated
         self.history = History()
 
+        self.chat_history = ChatHistory()
+
         wandb.config.update({
             "llm_params": llm_params,
             "generation_prompt_template": generation_prompt_template,
@@ -183,6 +185,13 @@ class ToTOptimizer:
         """
         return Configuration(candidate_dict, seed=self.seed)
 
+    def add_to_chat_history(self, prompts: List[str], responses: List[str]):
+        for input_dict, response in zip(prompts, responses):
+            self.chat_history.add(
+                prompt=str(self.generation_prompt_template.format(**input_dict)),
+                response=str(response)
+            )
+
     def generate_initial_candidates(self) -> List[Configuration]:
         """
         Generates the initial candidates using the LLM.
@@ -192,12 +201,17 @@ class ToTOptimizer:
         """
         # generate self.initial_candidates_to_generate candidates
         parser = JsonOutputParser()
-        candidates = generate_chained_llm_response(
-            [{} for _ in range(self.initial_candidates_to_generate)],
+
+        llm_inputs = [{} for _ in range(self.initial_candidates_to_generate)]
+
+        candidates, responses = generate_chained_llm_response(
+            llm_inputs,
             self.generation_prompt_template,
             self.llm,
             parser
         )
+
+        self.add_to_chat_history(llm_inputs, responses)
 
         # convert the candidates to Configuration objects
         candidates = [self.create_candidate_from_dict(candidate) for candidate in candidates]
@@ -239,12 +253,14 @@ class ToTOptimizer:
             for _ in range(number_of_modifications_per_candidate):
                 inputs.append({"trace": trace})
 
-            modifications = generate_chained_llm_response(
+            modifications, responses = generate_chained_llm_response(
                 inputs,
                 self.modification_prompt_template,
                 self.llm,
                 parser
             )
+
+            self.add_to_chat_history(inputs, responses)
 
             # build the new configurations from the modifications
             if self.modification_prompt_type == "full_config":
@@ -349,19 +365,21 @@ class ToTOptimizer:
         """
         # Evaluate candidates using the LLM
         parser = JsonOutputParser()
-        evaluations = generate_llm_response(
+        evaluations, responses = generate_llm_response(
             inputs,
             prompt_template,
             self.llm,
             parser=parser
         )
 
+        self.add_to_chat_history(inputs, responses)
+
         for i in range(len(evaluations)):
             e = evaluations[i]
             if isinstance(e, tuple):
                 response = \
                     generate_llm_response([{"output": e[0]}], self.evaluation_repair_template, self.llm, parser=parser)[
-                        0]
+                        0][0]
                 if not isinstance(response, dict):
                     evaluations[i] = {"performance": 0.0}
                 else:
